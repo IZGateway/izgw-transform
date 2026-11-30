@@ -112,7 +112,7 @@ Set `izgw-core` to `3.11.0-SNAPSHOT` in `pom.xml` and remove the comment "Please
   4. **TLS policy after a reload:** After a reload, check that a TLSv1.1-only client fails and a TLSv1.3 client connects.
 
   The test checks the certificate only during the TLS handshake. Thus, it does not depend on HTTP status codes or on Xform access control.
-- **Message processing after a reload:** Optional. Add a loopback SOAP call (`x-loopback: true`) after the rotation, if the test can send it with the same client certificate without new access-control setup. If the call needs new access-control setup, the existing Newman tests in CI cover message processing.
+- **Message processing after a reload:** No automated test covers the spec scenario "Message processed after a reload". The Newman tests in CI cover message processing against the dev environment, but they do not rotate a certificate. In `TlsCertHotReloadTests`, an HTTP request after each reload shows only that the listener still answers HTTP. A loopback SOAP call (`x-loopback: true`) cannot run in a surefire test. In loopback mode, `HubController` takes the response message from the AspectJ `PipelineAdvice`. Surefire runs without the `aspectjweaver` javaagent, so the advice is null and the service returns HTTP 500. The test had access control and a pipeline from a copy of `docs/quickstart/configuration`, so access control was not the cause.
 - **Checkstyle:** It checks only `src/main` (no `includeTestSourceDirectory`). The new scheduler class is short and has one method, so it stays within the complexity and length limits.
 
 ### Sequence: scheduled reload
