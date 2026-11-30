@@ -29,10 +29,12 @@ Each section header will link to later in this document where descriptions for e
 | **[SSL and Keystore Configuration](#ssl-and-keystore-configuration)**       |                                                    |                                                          |
 | SSL_SHARE                                                                   | security.ssl-path                                  |                                                          |
 | COMMON_PASS                                                                 | N/A                                                |                                                          |
-| XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE                                   | server.ssl.key-store                               | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
+| XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE                                   | spring.ssl.bundle.jks.xform-server.keystore.location   | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE                                       | client.ssl.key-store                               | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
-| XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE                                 | server.ssl.trust-store                             | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
+| XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE                                 | spring.ssl.bundle.jks.xform-server.truststore.location | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_TRUST_WS_CLIENT_FILE                                     | client.ssl.trust-store                             | Value of SSL_SHARE + izgw_client_trust.bcfks             |
+| SERVER_SSL_BUNDLE_RELOAD_INTERVAL                                           | server.ssl.bundle-reload.interval                  | PT10S                                                    |
+| SERVER_SSL_BUNDLE_RELOAD_INITIAL_DELAY                                      | server.ssl.bundle-reload.initial-delay             | PT10S                                                    |
 | **[JWT Configuration](#jwt-configuration)**                                 |                                                    |                                                          |
 | XFORM_JWT_PROVIDER                                                          | jwt.provider                                       | shared-secret                                            |
 | XFORM_JWT_SECRET                                                            | jwt.shared-secret                                  |                                                          |
@@ -114,11 +116,13 @@ use the same password.
 
 Full path to the keystore file containing the server's SSL private key and certificate for HTTPS connections.
 
+This file is for INBOUND connections: the HTTPS listener presents this certificate to clients. It is the keystore
+of the named SSL bundle `xform-server`. When the file changes on disk, the service loads it without a restart. See
+[Server Certificate Rotation](#server-certificate-rotation).
+
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
-
-TODO - This is for INBOUND connections correct?
 
 #### XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE
 
@@ -134,6 +138,9 @@ Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
 
 Full path to the truststore file containing trusted CA certificates for validating incoming client certificates.
 
+It is the truststore of the named SSL bundle `xform-server`. When the file changes on disk, the service loads it
+without a restart. See [Server Certificate Rotation](#server-certificate-rotation).
+
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
@@ -148,6 +155,38 @@ The Transformation Service will fail to connect to any outbound server whose cer
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/client_keystore.bcfks```
+
+#### SERVER_SSL_BUNDLE_RELOAD_INTERVAL
+
+The time between two checks for a changed server keystore or truststore file, as an ISO-8601 duration. The default is
+`PT10S` (10 seconds). See [Server Certificate Rotation](#server-certificate-rotation).
+
+#### SERVER_SSL_BUNDLE_RELOAD_INITIAL_DELAY
+
+The time from startup to the first check for a changed server keystore or truststore file, as an ISO-8601 duration.
+The default is `PT10S` (10 seconds).
+
+#### Server Certificate Rotation
+
+The HTTPS listener loads a rotated server keystore or truststore without a restart. The service compares the
+modification time of the two files at each reload interval. When a file is newer, the service loads both files again.
+New TLS connections then get the new certificate or the new trusted authorities. Open connections keep their current
+TLS session.
+
+The service does not use file system events, because they do not work for a file that a different host writes to a
+network file system such as AWS EFS.
+
+To rotate the server certificate:
+
+1. Write the new keystore to a temporary file in the same directory as the current keystore.
+2. Rename the temporary file to the name of the current keystore. A rename prevents a load of a partly written file.
+3. Make sure that the file gets the current time as its modification time. Do not keep the original timestamp of the
+   file (do not use `cp -p`, `rsync -a`, or `tar -x` without `-m`). The service does not find a file with an older
+   modification time.
+4. Wait for one reload interval. Then look for the log message `Reloaded SSL bundle xform-server after keystore/truststore change`.
+
+If the service cannot load the new file, it logs `Failed to reload SSL bundle xform-server` and continues to use the
+previous certificate. The service tries again at each reload interval until it can load the file.
 
 ### JWT Configuration
 
