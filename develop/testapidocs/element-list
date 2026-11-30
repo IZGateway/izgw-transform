@@ -3,4 +3,5 @@ gov.cdc.izgateway.xform.endpoints.fhir
 gov.cdc.izgateway.xform.model
 gov.cdc.izgateway.xform.operations
 gov.cdc.izgateway.xform.preconditions
+gov.cdc.izgateway.xform.security
 gov.cdc.izgateway.xform.services

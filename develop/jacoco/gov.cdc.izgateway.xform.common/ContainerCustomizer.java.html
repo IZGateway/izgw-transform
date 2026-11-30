@@ -9,23 +9,23 @@ import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.stereotype.Component;
 
 @Component
-<span class="nc" id="L12">@Slf4j</span>
+<span class="fc" id="L12">@Slf4j</span>
 public class ContainerCustomizer implements WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; {
 
 	private XformLoggingValve loggingValve;
 	private AccessControlValve accessControlValve;
 	
 	 @Autowired
-<span class="nc" id="L19">	 public ContainerCustomizer(XformLoggingValve loggingValve, AccessControlValve accessControlValve) {</span>
-<span class="nc" id="L20">		this.loggingValve = loggingValve;</span>
-<span class="nc" id="L21">		this.accessControlValve = accessControlValve;</span>
-<span class="nc" id="L22">	}</span>
+<span class="fc" id="L19">	 public ContainerCustomizer(XformLoggingValve loggingValve, AccessControlValve accessControlValve) {</span>
+<span class="fc" id="L20">		this.loggingValve = loggingValve;</span>
+<span class="fc" id="L21">		this.accessControlValve = accessControlValve;</span>
+<span class="fc" id="L22">	}</span>
 	
     @Override
     public void customize(TomcatServletWebServerFactory factory) {
 
-<span class="nc" id="L27">        log.info(&quot;Configuring embedded Tomcat&quot;);</span>
-<span class="nc" id="L28">        factory.addContextValves(loggingValve, accessControlValve);</span>
-<span class="nc" id="L29">    }</span>
+<span class="fc" id="L27">        log.info(&quot;Configuring embedded Tomcat&quot;);</span>
+<span class="fc" id="L28">        factory.addContextValves(loggingValve, accessControlValve);</span>
+<span class="fc" id="L29">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

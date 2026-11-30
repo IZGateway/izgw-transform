@@ -10,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
-<span class="nc" id="L13">@Slf4j</span>
+<span class="fc" id="L13">@Slf4j</span>
 @Data
 @EqualsAndHashCode(callSuper = false)
 @MarkerObjectFieldName(&quot;transactionData&quot;)
@@ -19,14 +19,14 @@ public class XformTransactionData extends TransactionData {
     private static final String XFORM_TRANSACTION_DATA = &quot;XformTransactionData&quot;;
 
     // TODO @JsonIgnore
-<span class="nc" id="L22">    private PipelineAdvice pipelineAdvice = null;</span>
+<span class="pc" id="L22">    private PipelineAdvice pipelineAdvice = null;</span>
 
-<span class="nc" id="L24">    @JsonIgnore</span>
+<span class="pc" id="L24">    @JsonIgnore</span>
     private SolutionAdvice currentSolutionAdvice = null;
 
     public XformTransactionData() {
-<span class="nc" id="L28">        super();</span>
-<span class="nc" id="L29">    }</span>
+<span class="fc" id="L28">        super();</span>
+<span class="fc" id="L29">    }</span>
 
     public XformTransactionData(String eventId) {
 <span class="nc" id="L32">        super(eventId);</span>

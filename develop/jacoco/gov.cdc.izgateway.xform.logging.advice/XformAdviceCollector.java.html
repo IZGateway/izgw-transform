@@ -5,7 +5,7 @@ import gov.cdc.izgateway.xform.logging.XformTransactionData;
 
 public class XformAdviceCollector {
 	private XformAdviceCollector() {}
-<span class="nc" id="L8">	private static final ThreadLocal&lt;XformTransactionData&gt; transactionDataVar = new ThreadLocal&lt;&gt;();</span>
+<span class="fc" id="L8">	private static final ThreadLocal&lt;XformTransactionData&gt; transactionDataVar = new ThreadLocal&lt;&gt;();</span>
 
     // TODO - See below simplify by casting to XformTransactionData from RequestContext.getTransactionData()
     // when I set this with the dervied, on read, it should still be the derived.
@@ -14,13 +14,13 @@ public class XformAdviceCollector {
 	}
 
 	public static void setTransactionData(XformTransactionData transactionData) {
-<span class="nc" id="L17">        RequestContext.setTransactionData(transactionData);</span>
-<span class="nc bnc" id="L18" title="All 2 branches missed.">		if (transactionData == null) {</span>
+<span class="fc" id="L17">        RequestContext.setTransactionData(transactionData);</span>
+<span class="pc bpc" id="L18" title="1 of 2 branches missed.">		if (transactionData == null) {</span>
 <span class="nc" id="L19">			clear();</span>
 <span class="nc" id="L20">			return;</span>
 		}
-<span class="nc" id="L22">		transactionDataVar.set(transactionData);</span>
-<span class="nc" id="L23">	}</span>
+<span class="fc" id="L22">		transactionDataVar.set(transactionData);</span>
+<span class="fc" id="L23">	}</span>
 
 	public static void clear() {
 <span class="nc" id="L26">		transactionDataVar.remove();</span>

@@ -38,15 +38,15 @@ import java.util.UUID;
 
     @Override
     public Set&lt;T&gt; getEntitySet() {
-<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (entities == null) {</span>
-<span class="nc" id="L42">            ObjectMapper mapper = new ObjectMapper();</span>
-<span class="nc" id="L43">            try (InputStream inputStream = Files.newInputStream(Paths.get(filePath))) {</span>
-<span class="nc" id="L44">                entities = mapper.readValue(inputStream, getTypeReference());</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (entities == null) {</span>
+<span class="fc" id="L42">            ObjectMapper mapper = new ObjectMapper();</span>
+<span class="fc" id="L43">            try (InputStream inputStream = Files.newInputStream(Paths.get(filePath))) {</span>
+<span class="fc" id="L44">                entities = mapper.readValue(inputStream, getTypeReference());</span>
 <span class="nc" id="L45">            } catch (IOException e) {</span>
 <span class="nc" id="L46">                throw new RepositoryRuntimeException(String.format(&quot;Error reading file: %s&quot;, e.getMessage()), e);</span>
-<span class="nc" id="L47">            }</span>
+<span class="fc" id="L47">            }</span>
         }
-<span class="nc" id="L49">        return entities;</span>
+<span class="fc" id="L49">        return entities;</span>
     }
 
     @Override

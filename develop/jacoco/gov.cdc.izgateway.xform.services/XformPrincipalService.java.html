@@ -19,14 +19,14 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 @Service
-<span class="nc" id="L22">@Slf4j</span>
+<span class="fc" id="L22">@Slf4j</span>
 public class XformPrincipalService implements PrincipalService {
 
     private final CertificatePrincipalProvider certificatePrincipalProvider;
     private final JwtPrincipalProvider jwtPrincipalProvider;
     private final AccessControlService accessControlService;
     private final UserService userService;
-<span class="nc" id="L29">    private final List&lt;String&gt; localHostIps = Arrays.asList(HostInfo.LOCALHOST_IP4, &quot;0:0:0:0:0:0:0:1&quot;, HostInfo.LOCALHOST_IP6);</span>
+<span class="fc" id="L29">    private final List&lt;String&gt; localHostIps = Arrays.asList(HostInfo.LOCALHOST_IP4, &quot;0:0:0:0:0:0:0:1&quot;, HostInfo.LOCALHOST_IP6);</span>
     private final GroupRoleMappingService groupRoleMappingService;
 
     @Autowired
@@ -34,13 +34,13 @@ public class XformPrincipalService implements PrincipalService {
                                  CertificatePrincipalProvider certificatePrincipalProvider,
                                  JwtPrincipalProvider jwtPrincipalProvider,
                                  UserService userService,
-<span class="nc" id="L37">                                 GroupRoleMappingService groupRoleMappingService) {</span>
-<span class="nc" id="L38">        this.certificatePrincipalProvider = certificatePrincipalProvider;</span>
-<span class="nc" id="L39">        this.jwtPrincipalProvider = jwtPrincipalProvider;</span>
-<span class="nc" id="L40">        this.accessControlService = accessControlService;</span>
-<span class="nc" id="L41">        this.userService = userService;</span>
-<span class="nc" id="L42">        this.groupRoleMappingService = groupRoleMappingService;</span>
-<span class="nc" id="L43">    }</span>
+<span class="fc" id="L37">                                 GroupRoleMappingService groupRoleMappingService) {</span>
+<span class="fc" id="L38">        this.certificatePrincipalProvider = certificatePrincipalProvider;</span>
+<span class="fc" id="L39">        this.jwtPrincipalProvider = jwtPrincipalProvider;</span>
+<span class="fc" id="L40">        this.accessControlService = accessControlService;</span>
+<span class="fc" id="L41">        this.userService = userService;</span>
+<span class="fc" id="L42">        this.groupRoleMappingService = groupRoleMappingService;</span>
+<span class="fc" id="L43">    }</span>
 
     /**
      * Gets the principal from the request. This will first try to get the principal from a JWT,
@@ -51,23 +51,23 @@ public class XformPrincipalService implements PrincipalService {
      */
     @Override
     public IzgPrincipal getPrincipal(HttpServletRequest request) {
-<span class="nc" id="L54">        IzgPrincipal izgPrincipal = jwtPrincipalProvider.createPrincipalFromJwt(request);</span>
+<span class="fc" id="L54">        IzgPrincipal izgPrincipal = jwtPrincipalProvider.createPrincipalFromJwt(request);</span>
 
-<span class="nc bnc" id="L56" title="All 2 branches missed.">        if (izgPrincipal == null) {</span>
-<span class="nc" id="L57">            izgPrincipal = getPrincipalFromCertificate(request);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (izgPrincipal == null) {</span>
+<span class="fc" id="L57">            izgPrincipal = getPrincipalFromCertificate(request);</span>
         }
 
-<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (izgPrincipal == null) {</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (izgPrincipal == null) {</span>
 <span class="nc" id="L61">            izgPrincipal = new UnauthenticatedPrincipal();</span>
             // Add admin role for localhost requests, but only for the UnauthenticatedPrincipal
 <span class="nc" id="L63">            addRolesIfFromLocalhost(izgPrincipal, request);</span>
         }
 
-<span class="nc bnc" id="L66" title="All 2 branches missed.">        if ( izgPrincipal instanceof UnauthenticatedPrincipal ) {</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if ( izgPrincipal instanceof UnauthenticatedPrincipal ) {</span>
 <span class="nc" id="L67">            return izgPrincipal;</span>
         } else {
-<span class="nc" id="L69">            XformPrincipal xformPrincipal = new XformPrincipal(izgPrincipal);</span>
-<span class="nc" id="L70">            User user = userService.getUserByUserName(xformPrincipal.getName());</span>
+<span class="fc" id="L69">            XformPrincipal xformPrincipal = new XformPrincipal(izgPrincipal);</span>
+<span class="fc" id="L70">            User user = userService.getUserByUserName(xformPrincipal.getName());</span>
 <span class="nc" id="L71">            xformPrincipal.setAllowedOrganizationIds(user.getOrganizationIds());</span>
 
             // Remove admin role if X-Remove-Admin-Role header is present (used for testing)
@@ -85,17 +85,17 @@ public class XformPrincipalService implements PrincipalService {
      * @return The principal from the client certificate in the request, null if no principal found
      */
     private IzgPrincipal getPrincipalFromCertificate(HttpServletRequest request) {
-<span class="nc" id="L88">        IzgPrincipal izgPrincipal = certificatePrincipalProvider.createPrincipalFromCertificate(request);</span>
+<span class="fc" id="L88">        IzgPrincipal izgPrincipal = certificatePrincipalProvider.createPrincipalFromCertificate(request);</span>
 
-<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (izgPrincipal == null) {</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        if (izgPrincipal == null) {</span>
 <span class="nc" id="L91">            log.warn(&quot;No principal found via certificate in the request.&quot;);</span>
 <span class="nc" id="L92">            return null;</span>
         }
 
-<span class="nc" id="L95">        User user = userService.getUserByUserName(izgPrincipal.getName());</span>
-<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (user == null) {</span>
-<span class="nc" id="L97">            log.warn(&quot;User not found for common name: {} - no roles will be assigned based on certificate&quot;, izgPrincipal.getName());</span>
-<span class="nc" id="L98">            return izgPrincipal;</span>
+<span class="fc" id="L95">        User user = userService.getUserByUserName(izgPrincipal.getName());</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (user == null) {</span>
+<span class="fc" id="L97">            log.warn(&quot;User not found for common name: {} - no roles will be assigned based on certificate&quot;, izgPrincipal.getName());</span>
+<span class="fc" id="L98">            return izgPrincipal;</span>
         }
 
         // Add roles for the user as specified in the access control configuration
