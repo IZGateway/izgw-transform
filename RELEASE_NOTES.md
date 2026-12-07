@@ -1,3 +1,13 @@
+# IZ Gateway Transformation Service 0.25.0
+
+Released 2026-12-07.
+
+- ci: install newman (same change as PR #298) (5ee0d2790)
+- chore: Update dependency suppression for swagger (be40adc2d)
+- chore: Update izgw-bom and v2tofhir to release versions (2c524a75a)
+- chore: Bump izgw-bom and v2tofhir to next snapshots (94af57323)
+- chore: bump version to 0.25.0-SNAPSHOT (f2fffc6d3)
+
 # IZ Gateway Transformation Service 0.24.0
 
 Released 2026-11-03.
