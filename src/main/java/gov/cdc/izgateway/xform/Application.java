@@ -18,8 +18,6 @@ import org.apache.catalina.connector.Connector;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.coyote.ProtocolHandler;
-import org.apache.coyote.http11.AbstractHttp11Protocol;
 import org.bouncycastle.crypto.CryptoServicesRegistrar;
 import org.bouncycastle.crypto.EntropySourceProvider;
 import org.bouncycastle.crypto.fips.FipsDRBG;
@@ -40,7 +38,9 @@ import org.springframework.boot.web.servlet.ServletContextInitializer;
 import org.springframework.context.ApplicationContextException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -54,7 +54,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import gov.cdc.izgateway.security.SSLImplementation;
+import gov.cdc.izgateway.security.ocsp.RevocationChecker;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Contact;
 import io.swagger.v3.oas.annotations.info.License;
@@ -77,7 +77,16 @@ import lombok.extern.slf4j.Slf4j;
         )
 )
 @SpringBootApplication
-@ComponentScan(basePackages={"gov.cdc.izgateway.xform", "gov.cdc.izgateway.soap.net", "gov.cdc.izgateway.configuration","gov.cdc.izgateway.security","gov.cdc.izgateway.service.impl"})
+// IGDD-3686: needed for ServerSslBundleReloadScheduler. With scheduling enabled, Spring Boot also
+// excludes @Scheduled beans from spring.main.lazy-initialization, so the scheduler starts.
+@EnableScheduling
+// IGDD-3686: RevocationChecker is @Lazy(false) since izgw-core 3.9.0 and needs an
+// ICertificateStatusService bean, which this service does not have. With izgw-core 3.8.0 Spring
+// never created it, so OCSP checks of inbound client certificates were never active here.
+// Excluding it keeps that behavior. Enabling OCSP is a separate feature.
+@ComponentScan(
+        basePackages={"gov.cdc.izgateway.xform", "gov.cdc.izgateway.soap.net", "gov.cdc.izgateway.configuration","gov.cdc.izgateway.security","gov.cdc.izgateway.service.impl"},
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = RevocationChecker.class))
 public class Application implements WebMvcConfigurer {
     private static final Map<String, byte[]> staticPages = new TreeMap<>();
     static final String BUILD = "build";
@@ -88,22 +97,12 @@ public class Application implements WebMvcConfigurer {
 
     private static SecureRandom secureRandom;
 
-    private static AbstractHttp11Protocol<?> protocol;
-
     /**
      * Creates the application configuration; Spring calls this constructor.
      */
     public Application() {
     }
 
-    /**
-     * Reloads the SSL host configurations of the HTTPS connector, so that changed keystores take effect.
-     */
-    public static void reloadSsl() {
-        if (protocol != null) {
-            protocol.reloadSslHostConfigs();
-        }
-    }
     /**
      * Initializes the FIPS security providers and starts the Spring application.
      *
@@ -295,26 +294,6 @@ public class Application implements WebMvcConfigurer {
     	// TODO: Check with others about this, messes up FHIR expectations.
         configurer.ignoreAcceptHeader(true).defaultContentType(MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON, MediaType.ALL);
     }
-    @Bean
-    TomcatConnectorCustomizer reloadConnectorCustomizer() {
-        return Application::customizeConnector;
-    }
-
-    /**
-     * Sets the reloadable SSL implementation on an HTTPS connector and keeps its protocol for {@link #reloadSsl()}.
-     *
-     * @param connector the Tomcat connector to customize
-     */
-    public static void customizeConnector(Connector connector) {
-        if ("https".equals(connector.getScheme())) {
-            ProtocolHandler p = connector.getProtocolHandler();
-            if (p instanceof AbstractHttp11Protocol<?> jsse) {
-                Application.protocol = jsse;
-                jsse.setSslImplementationName(SSLImplementation.class.getName());
-            }
-        }
-    }
-
     @Bean
     TomcatServletWebServerFactory tomcatServletWebServerFactory(
             ObjectProvider<TomcatConnectorCustomizer> connectorCustomizers,
