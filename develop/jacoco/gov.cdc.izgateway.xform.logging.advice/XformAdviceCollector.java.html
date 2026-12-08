@@ -8,7 +8,7 @@ import gov.cdc.izgateway.xform.logging.XformTransactionData;
  */
 public class XformAdviceCollector {
 	private XformAdviceCollector() {}
-<span class="nc" id="L11">	private static final ThreadLocal&lt;XformTransactionData&gt; transactionDataVar = new ThreadLocal&lt;&gt;();</span>
+<span class="fc" id="L11">	private static final ThreadLocal&lt;XformTransactionData&gt; transactionDataVar = new ThreadLocal&lt;&gt;();</span>
 
     // TODO - See below simplify by casting to XformTransactionData from RequestContext.getTransactionData()
     // when I set this with the dervied, on read, it should still be the derived.
@@ -27,13 +27,13 @@ public class XformAdviceCollector {
 	 * @param transactionData the transaction data, or null to clear
 	 */
 	public static void setTransactionData(XformTransactionData transactionData) {
-<span class="nc" id="L30">        RequestContext.setTransactionData(transactionData);</span>
-<span class="nc bnc" id="L31" title="All 2 branches missed.">		if (transactionData == null) {</span>
+<span class="fc" id="L30">        RequestContext.setTransactionData(transactionData);</span>
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">		if (transactionData == null) {</span>
 <span class="nc" id="L32">			clear();</span>
 <span class="nc" id="L33">			return;</span>
 		}
-<span class="nc" id="L35">		transactionDataVar.set(transactionData);</span>
-<span class="nc" id="L36">	}</span>
+<span class="fc" id="L35">		transactionDataVar.set(transactionData);</span>
+<span class="fc" id="L36">	}</span>
 
 	/**
 	 * Removes the transaction data of the current thread and clears the {@link RequestContext}.

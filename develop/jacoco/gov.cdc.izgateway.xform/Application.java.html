@@ -18,8 +18,6 @@ import org.apache.catalina.connector.Connector;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.coyote.ProtocolHandler;
-import org.apache.coyote.http11.AbstractHttp11Protocol;
 import org.bouncycastle.crypto.CryptoServicesRegistrar;
 import org.bouncycastle.crypto.EntropySourceProvider;
 import org.bouncycastle.crypto.fips.FipsDRBG;
@@ -40,7 +38,9 @@ import org.springframework.boot.web.servlet.ServletContextInitializer;
 import org.springframework.context.ApplicationContextException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -54,7 +54,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import gov.cdc.izgateway.security.SSLImplementation;
+import gov.cdc.izgateway.security.ocsp.RevocationChecker;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Contact;
 import io.swagger.v3.oas.annotations.info.License;
@@ -77,9 +77,18 @@ import lombok.extern.slf4j.Slf4j;
         )
 )
 @SpringBootApplication
-@ComponentScan(basePackages={&quot;gov.cdc.izgateway.xform&quot;, &quot;gov.cdc.izgateway.soap.net&quot;, &quot;gov.cdc.izgateway.configuration&quot;,&quot;gov.cdc.izgateway.security&quot;,&quot;gov.cdc.izgateway.service.impl&quot;})
+// IGDD-3686: needed for ServerSslBundleReloadScheduler. With scheduling enabled, Spring Boot also
+// excludes @Scheduled beans from spring.main.lazy-initialization, so the scheduler starts.
+@EnableScheduling
+// IGDD-3686: RevocationChecker is @Lazy(false) since izgw-core 3.9.0 and needs an
+// ICertificateStatusService bean, which this service does not have. With izgw-core 3.8.0 Spring
+// never created it, so OCSP checks of inbound client certificates were never active here.
+// Excluding it keeps that behavior. Enabling OCSP is a separate feature.
+@ComponentScan(
+        basePackages={&quot;gov.cdc.izgateway.xform&quot;, &quot;gov.cdc.izgateway.soap.net&quot;, &quot;gov.cdc.izgateway.configuration&quot;,&quot;gov.cdc.izgateway.security&quot;,&quot;gov.cdc.izgateway.service.impl&quot;},
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = RevocationChecker.class))
 public class Application implements WebMvcConfigurer {
-<span class="fc" id="L82">    private static final Map&lt;String, byte[]&gt; staticPages = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L91">    private static final Map&lt;String, byte[]&gt; staticPages = new TreeMap&lt;&gt;();</span>
     static final String BUILD = &quot;build&quot;;
     private static final String BUILD_FILE = &quot;build.txt&quot;;
 
@@ -88,92 +97,82 @@ public class Application implements WebMvcConfigurer {
 
     private static SecureRandom secureRandom;
 
-    private static AbstractHttp11Protocol&lt;?&gt; protocol;
-
     /**
      * Creates the application configuration; Spring calls this constructor.
      */
-<span class="fc" id="L96">    public Application() {</span>
-<span class="fc" id="L97">    }</span>
+<span class="fc" id="L103">    public Application() {</span>
+<span class="fc" id="L104">    }</span>
 
-    /**
-     * Reloads the SSL host configurations of the HTTPS connector, so that changed keystores take effect.
-     */
-    public static void reloadSsl() {
-<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (protocol != null) {</span>
-<span class="nc" id="L104">            protocol.reloadSslHostConfigs();</span>
-        }
-<span class="nc" id="L106">    }</span>
     /**
      * Initializes the FIPS security providers and starts the Spring application.
      *
      * @param args the command line arguments
      */
     public static void main(String[] args) {
-<span class="nc" id="L113">        initialize();</span>
+<span class="nc" id="L112">        initialize();</span>
 
         try {
-<span class="nc" id="L116">            SpringApplication.run(Application.class, args);</span>
-<span class="nc" id="L117">        } catch (BeanCreationException | ApplicationContextException bce) {</span>
-<span class="nc" id="L118">            Throwable rootCause = ExceptionUtils.getRootCause(bce);</span>
-<span class="nc" id="L119">            System.exit(1);</span>
-<span class="nc" id="L120">        } catch (Throwable ex) {  // NOSONAR Catch any error</span>
-<span class="nc" id="L121">            System.exit(1);</span>
-<span class="nc" id="L122">        }</span>
+<span class="nc" id="L115">            SpringApplication.run(Application.class, args);</span>
+<span class="nc" id="L116">        } catch (BeanCreationException | ApplicationContextException bce) {</span>
+<span class="nc" id="L117">            Throwable rootCause = ExceptionUtils.getRootCause(bce);</span>
+<span class="nc" id="L118">            System.exit(1);</span>
+<span class="nc" id="L119">        } catch (Throwable ex) {  // NOSONAR Catch any error</span>
+<span class="nc" id="L120">            System.exit(1);</span>
+<span class="nc" id="L121">        }</span>
 
-<span class="nc" id="L124">        loadStaticResource(BUILD, BUILD_FILE);</span>
-<span class="nc" id="L125">        setInitialHealth();</span>
+<span class="nc" id="L123">        loadStaticResource(BUILD, BUILD_FILE);</span>
+<span class="nc" id="L124">        setInitialHealth();</span>
 
-<span class="nc" id="L127">        String build = getBuild();</span>
-<span class="nc" id="L128">        log.info(&quot;Xform application loaded&quot;);</span>
-<span class="nc" id="L129">        log.info(&quot;Build: {}&quot;, build);</span>
-<span class="nc" id="L130">    }</span>
+<span class="nc" id="L126">        String build = getBuild();</span>
+<span class="nc" id="L127">        log.info(&quot;Xform application loaded&quot;);</span>
+<span class="nc" id="L128">        log.info(&quot;Build: {}&quot;, build);</span>
+<span class="nc" id="L129">    }</span>
 
     private static void setInitialHealth() {
-<span class="nc" id="L133">        HealthService.setBuildName(getBuild());</span>
-<span class="nc" id="L134">        HealthService.setHealthy(true, &quot;Application started&quot;);</span>
-<span class="nc" id="L135">        HealthService.setServerName(SystemUtils.getHostname());</span>
-<span class="nc" id="L136">    }</span>
+<span class="nc" id="L132">        HealthService.setBuildName(getBuild());</span>
+<span class="nc" id="L133">        HealthService.setHealthy(true, &quot;Application started&quot;);</span>
+<span class="nc" id="L134">        HealthService.setServerName(SystemUtils.getHostname());</span>
+<span class="nc" id="L135">    }</span>
 
     private static void initialize() {
-<span class="nc" id="L139">        Thread.currentThread().setName(&quot;Xform Service&quot;);</span>
+<span class="nc" id="L138">        Thread.currentThread().setName(&quot;Xform Service&quot;);</span>
 
         // This is necessary initialization to use BCFKS module
-<span class="nc" id="L142">        CryptoServicesRegistrar.setSecureRandom(getSecureRandom());</span>
-<span class="nc" id="L143">        Security.insertProviderAt(new BouncyCastleFipsProvider(), 1);</span>
-<span class="nc" id="L144">        Security.insertProviderAt(new BouncyCastleJsseProvider(), 2);</span>
+<span class="nc" id="L141">        CryptoServicesRegistrar.setSecureRandom(getSecureRandom());</span>
+<span class="nc" id="L142">        Security.insertProviderAt(new BouncyCastleFipsProvider(), 1);</span>
+<span class="nc" id="L143">        Security.insertProviderAt(new BouncyCastleJsseProvider(), 2);</span>
 
         // Ensure FIPS Compliance
-<span class="nc" id="L147">        System.setProperty(&quot;org.bouncycastle.fips.approved_only&quot;, &quot;true&quot;);</span>
+<span class="nc" id="L146">        System.setProperty(&quot;org.bouncycastle.fips.approved_only&quot;, &quot;true&quot;);</span>
         // Enable renegotiation to allow servers to request client certificate after hand off from application gateway
-<span class="nc" id="L149">        System.setProperty(&quot;org.bouncycastle.jsse.client.acceptRenegotiation&quot;, &quot;true&quot;);</span>
+<span class="nc" id="L148">        System.setProperty(&quot;org.bouncycastle.jsse.client.acceptRenegotiation&quot;, &quot;true&quot;);</span>
         // Enable JSSE Server Name Identification (SNI) connection extension in client and server connections
-<span class="nc" id="L151">        System.setProperty(&quot;jsse.enableSNIExtension&quot;, &quot;true&quot;);</span>
+<span class="nc" id="L150">        System.setProperty(&quot;jsse.enableSNIExtension&quot;, &quot;true&quot;);</span>
 
-<span class="nc" id="L153">        Runtime.getRuntime().addShutdownHook(new Thread()</span>
-<span class="nc" id="L154">        {</span>
+<span class="nc" id="L152">        Runtime.getRuntime().addShutdownHook(new Thread()</span>
+<span class="nc" id="L153">        {</span>
             @Override
             public void run()
             {
-<span class="nc" id="L158">                shutdown();</span>
-<span class="nc" id="L159">            }</span>
+<span class="nc" id="L157">                shutdown();</span>
+<span class="nc" id="L158">            }</span>
         });
-<span class="nc" id="L161">    }</span>
+<span class="nc" id="L160">    }</span>
 
     private static void loadStaticResource(String name, String location) {
-<span class="nc" id="L164">        try (InputStream inStream = Application.class.getClassLoader().getResourceAsStream(location)) {</span>
-<span class="nc" id="L165">            byte[] data = IOUtils.toByteArray(inStream);</span>
-<span class="nc" id="L166">            staticPages.put(name, data);</span>
-<span class="nc" id="L167">        } catch (IOException | NullPointerException e) {</span>
-<span class="nc" id="L168">            log.error(&quot;Cannot load resource '{}' from {}&quot;, name, location);</span>
-<span class="nc" id="L169">        }</span>
-<span class="nc" id="L170">    }</span>
+<span class="nc" id="L163">        try (InputStream inStream = Application.class.getClassLoader().getResourceAsStream(location)) {</span>
+<span class="nc" id="L164">            byte[] data = IOUtils.toByteArray(inStream);</span>
+<span class="nc" id="L165">            staticPages.put(name, data);</span>
+<span class="nc" id="L166">        } catch (IOException | NullPointerException e) {</span>
+<span class="nc" id="L167">            log.error(&quot;Cannot load resource '{}' from {}&quot;, name, location);</span>
+<span class="nc" id="L168">        }</span>
+<span class="nc" id="L169">    }</span>
 
     /**
      * Called by the JVM shutdown hook. It does nothing at this time.
      */
     public static void shutdown() {
-<span class="nc" id="L176">    }</span>
+<span class="nc" id="L175">    }</span>
 
     /**
      * Returns the build identifier from the &quot;Build:&quot; line of the build.txt resource.
@@ -181,9 +180,9 @@ public class Application implements WebMvcConfigurer {
      * @return the build identifier
      */
     public static String getBuild() {
-<span class="nc" id="L184">        byte[] v = staticPages.get(BUILD);</span>
-<span class="nc bnc" id="L185" title="All 2 branches missed.">        String version = v == null ? &quot;&quot; : new String(v);</span>
-<span class="nc" id="L186">        return StringUtils.substringBetween(version, &quot;Build:&quot;, &quot;\n&quot;).trim();</span>
+<span class="nc" id="L183">        byte[] v = staticPages.get(BUILD);</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        String version = v == null ? &quot;&quot; : new String(v);</span>
+<span class="nc" id="L185">        return StringUtils.substringBetween(version, &quot;Build:&quot;, &quot;\n&quot;).trim();</span>
     }
 
     /**
@@ -193,7 +192,7 @@ public class Application implements WebMvcConfigurer {
      * @return the content of the resource
      */
     public static String getPage(String page) {
-<span class="nc" id="L196">        return new String(staticPages.get(page), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L195">        return new String(staticPages.get(page), StandardCharsets.UTF_8);</span>
     }
 
     /**
@@ -214,16 +213,16 @@ public class Application implements WebMvcConfigurer {
          * The nonce is combined with the entropy input to create the initial
          * DRBG seed.
          */
-<span class="nc bnc" id="L217" title="All 2 branches missed.">        if (secureRandom != null) {</span>
-<span class="nc" id="L218">            return secureRandom;</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">        if (secureRandom != null) {</span>
+<span class="nc" id="L217">            return secureRandom;</span>
         }
-<span class="nc" id="L220">        byte[] nonce = ByteBuffer.allocate(8).putLong(System.nanoTime()).array();</span>
-<span class="nc" id="L221">        EntropySourceProvider entSource = new BasicEntropySourceProvider(new SecureRandom(), true);</span>
-<span class="nc" id="L222">        FipsDRBG.Builder drgbBldr = FipsDRBG.SHA512</span>
-<span class="nc" id="L223">                .fromEntropySource(entSource).setSecurityStrength(256)</span>
-<span class="nc" id="L224">                .setEntropyBitsRequired(256);</span>
-<span class="nc" id="L225">        secureRandom = drgbBldr.build(nonce, true);</span>
-<span class="nc" id="L226">        return secureRandom;</span>
+<span class="nc" id="L219">        byte[] nonce = ByteBuffer.allocate(8).putLong(System.nanoTime()).array();</span>
+<span class="nc" id="L220">        EntropySourceProvider entSource = new BasicEntropySourceProvider(new SecureRandom(), true);</span>
+<span class="nc" id="L221">        FipsDRBG.Builder drgbBldr = FipsDRBG.SHA512</span>
+<span class="nc" id="L222">                .fromEntropySource(entSource).setSecurityStrength(256)</span>
+<span class="nc" id="L223">                .setEntropyBitsRequired(256);</span>
+<span class="nc" id="L224">        secureRandom = drgbBldr.build(nonce, true);</span>
+<span class="nc" id="L225">        return secureRandom;</span>
     }
 
     @Value(&quot;${security.enable-csrf:false}&quot;)
@@ -241,13 +240,13 @@ public class Application implements WebMvcConfigurer {
      */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-<span class="nc" id="L244">        http.authorizeHttpRequests(a -&gt; a.requestMatchers(&quot;/**&quot;).permitAll())</span>
-<span class="nc" id="L245">                .x509(Customizer.withDefaults())</span>
-<span class="nc" id="L246">                .userDetailsService(userDetailsService());</span>
-<span class="nc bnc" id="L247" title="All 2 branches missed.">        if (!enableCsrf) {</span>
-<span class="nc" id="L248">            http.csrf(AbstractHttpConfigurer::disable);</span>
+<span class="fc" id="L243">        http.authorizeHttpRequests(a -&gt; a.requestMatchers(&quot;/**&quot;).permitAll())</span>
+<span class="fc" id="L244">                .x509(Customizer.withDefaults())</span>
+<span class="fc" id="L245">                .userDetailsService(userDetailsService());</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        if (!enableCsrf) {</span>
+<span class="fc" id="L247">            http.csrf(AbstractHttpConfigurer::disable);</span>
         }
-<span class="nc" id="L250">        return http.build();</span>
+<span class="fc" id="L249">        return http.build();</span>
     }
 
     // Boot 4 / Framework 7: use the ServerBuilder hook, not the legacy
@@ -268,11 +267,11 @@ public class Application implements WebMvcConfigurer {
     // can never claim a String or JSON payload regardless of its position.
     @Override
     public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
-<span class="fc" id="L271">        SoapMessageConverter smc = new SoapMessageConverter(SoapMessageConverter.INBOUND);</span>
-<span class="fc" id="L272">        smc.setHub(true);</span>
-<span class="fc" id="L273">        builder.addCustomConverter(smc);</span>
-<span class="fc" id="L274">        builder.addCustomConverter(new FhirConverter());</span>
-<span class="fc" id="L275">    }</span>
+<span class="fc" id="L270">        SoapMessageConverter smc = new SoapMessageConverter(SoapMessageConverter.INBOUND);</span>
+<span class="fc" id="L271">        smc.setHub(true);</span>
+<span class="fc" id="L272">        builder.addCustomConverter(smc);</span>
+<span class="fc" id="L273">        builder.addCustomConverter(new FhirConverter());</span>
+<span class="fc" id="L274">    }</span>
     
     /**
      * Creates a user details service that gives each user name the ROLE_USER authority.
@@ -281,10 +280,10 @@ public class Application implements WebMvcConfigurer {
      */
     @Bean
     public UserDetailsService userDetailsService() {
-<span class="nc" id="L284">        return new UserDetailsService() {</span>
+<span class="fc" id="L283">        return new UserDetailsService() {</span>
             @Override
             public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-<span class="nc" id="L287">                return new User(username, &quot;&quot;, AuthorityUtils.commaSeparatedStringToAuthorityList(&quot;ROLE_USER&quot;));</span>
+<span class="fc" id="L286">                return new User(username, &quot;&quot;, AuthorityUtils.commaSeparatedStringToAuthorityList(&quot;ROLE_USER&quot;));</span>
             }
         };
     }
@@ -293,56 +292,36 @@ public class Application implements WebMvcConfigurer {
     public void configureContentNegotiation(ContentNegotiationConfigurer configurer )
     {
     	// TODO: Check with others about this, messes up FHIR expectations.
-<span class="fc" id="L296">        configurer.ignoreAcceptHeader(true).defaultContentType(MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON, MediaType.ALL);</span>
-<span class="fc" id="L297">    }</span>
-    @Bean
-    TomcatConnectorCustomizer reloadConnectorCustomizer() {
-<span class="nc" id="L300">        return Application::customizeConnector;</span>
-    }
-
-    /**
-     * Sets the reloadable SSL implementation on an HTTPS connector and keeps its protocol for {@link #reloadSsl()}.
-     *
-     * @param connector the Tomcat connector to customize
-     */
-    public static void customizeConnector(Connector connector) {
-<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (&quot;https&quot;.equals(connector.getScheme())) {</span>
-<span class="fc" id="L310">            ProtocolHandler p = connector.getProtocolHandler();</span>
-<span class="pc bpc" id="L311" title="1 of 2 branches missed.">            if (p instanceof AbstractHttp11Protocol&lt;?&gt; jsse) {</span>
-<span class="fc" id="L312">                Application.protocol = jsse;</span>
-<span class="fc" id="L313">                jsse.setSslImplementationName(SSLImplementation.class.getName());</span>
-            }
-        }
-<span class="fc" id="L316">    }</span>
-
+<span class="fc" id="L295">        configurer.ignoreAcceptHeader(true).defaultContentType(MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON, MediaType.ALL);</span>
+<span class="fc" id="L296">    }</span>
     @Bean
     TomcatServletWebServerFactory tomcatServletWebServerFactory(
             ObjectProvider&lt;TomcatConnectorCustomizer&gt; connectorCustomizers,
             ObjectProvider&lt;TomcatContextCustomizer&gt; contextCustomizers,
             ObjectProvider&lt;TomcatProtocolHandlerCustomizer&lt;?&gt;&gt; protocolHandlerCustomizers) {
-<span class="nc" id="L323">        TomcatServletWebServerFactory factory = new TomcatServletWebServerFactory() {</span>
+<span class="fc" id="L302">        TomcatServletWebServerFactory factory = new TomcatServletWebServerFactory() {</span>
             @Override
             public WebServer getWebServer(ServletContextInitializer... initializers) {
-<span class="nc" id="L326">                log.info(&quot;Initializing Tomcat&quot;);</span>
+<span class="fc" id="L305">                log.info(&quot;Initializing Tomcat&quot;);</span>
                 try {
-<span class="nc" id="L328">                    return super.getWebServer(initializers);</span>
+<span class="fc" id="L307">                    return super.getWebServer(initializers);</span>
                 } finally {
-<span class="nc" id="L330">                    log.info(&quot;Tomcat initialized&quot;);</span>
+<span class="fc" id="L309">                    log.info(&quot;Tomcat initialized&quot;);</span>
                 }
             }
         };
-<span class="nc" id="L334">        factory.getConnectorCustomizers().addAll(connectorCustomizers.orderedStream().toList());</span>
-<span class="nc" id="L335">        factory.getContextCustomizers().addAll(contextCustomizers.orderedStream().toList());</span>
-<span class="nc" id="L336">        factory.getProtocolHandlerCustomizers().addAll(protocolHandlerCustomizers.orderedStream().toList());</span>
-<span class="nc bnc" id="L337" title="All 2 branches missed.">        if (additionalPort &lt; 1) {</span>
-<span class="nc" id="L338">            return factory;</span>
+<span class="fc" id="L313">        factory.getConnectorCustomizers().addAll(connectorCustomizers.orderedStream().toList());</span>
+<span class="fc" id="L314">        factory.getContextCustomizers().addAll(contextCustomizers.orderedStream().toList());</span>
+<span class="fc" id="L315">        factory.getProtocolHandlerCustomizers().addAll(protocolHandlerCustomizers.orderedStream().toList());</span>
+<span class="pc bpc" id="L316" title="1 of 2 branches missed.">        if (additionalPort &lt; 1) {</span>
+<span class="fc" id="L317">            return factory;</span>
         }
-<span class="nc" id="L340">        Connector connector = new Connector(&quot;org.apache.coyote.http11.Http11NioProtocol&quot;);</span>
-<span class="nc" id="L341">        connector.setScheme(&quot;http&quot;);</span>
-<span class="nc" id="L342">        connector.setPort(additionalPort);</span>
-<span class="nc" id="L343">        connector.setProperty(&quot;minSpareThreads&quot;, &quot;3&quot;);  // This is for local administration, we don't need many.</span>
-<span class="nc" id="L344">        factory.addAdditionalConnectors(connector);</span>
-<span class="nc" id="L345">        return factory;</span>
+<span class="nc" id="L319">        Connector connector = new Connector(&quot;org.apache.coyote.http11.Http11NioProtocol&quot;);</span>
+<span class="nc" id="L320">        connector.setScheme(&quot;http&quot;);</span>
+<span class="nc" id="L321">        connector.setPort(additionalPort);</span>
+<span class="nc" id="L322">        connector.setProperty(&quot;minSpareThreads&quot;, &quot;3&quot;);  // This is for local administration, we don't need many.</span>
+<span class="nc" id="L323">        factory.addAdditionalConnectors(connector);</span>
+<span class="nc" id="L324">        return factory;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

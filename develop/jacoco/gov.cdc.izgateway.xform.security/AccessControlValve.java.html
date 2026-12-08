@@ -18,7 +18,7 @@ import java.io.IOException;
 /**
  * Performs access control checks.
  */
-<span class="nc" id="L21">@Slf4j</span>
+<span class="fc" id="L21">@Slf4j</span>
 @Component(&quot;xformValveAccessControl&quot;)
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class AccessControlValve extends ValveBase {
@@ -30,9 +30,9 @@ public class AccessControlValve extends ValveBase {
      * @param accessControlService the service that checks access to request paths
      */
     @Autowired
-<span class="nc" id="L33">    public AccessControlValve(AccessControlService accessControlService) {</span>
-<span class="nc" id="L34">        this.accessControlService = accessControlService;</span>
-<span class="nc" id="L35">    }</span>
+<span class="fc" id="L33">    public AccessControlValve(AccessControlService accessControlService) {</span>
+<span class="fc" id="L34">        this.accessControlService = accessControlService;</span>
+<span class="fc" id="L35">    }</span>
 
     @Override
     public void invoke(Request req, Response resp) throws IOException, ServletException {

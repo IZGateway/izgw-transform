@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Transaction data of the Xform Service, with the advice collected for the pipeline that ran.
  */
-<span class="nc" id="L16">@Slf4j</span>
+<span class="fc" id="L16">@Slf4j</span>
 @Data
 @EqualsAndHashCode(callSuper = false)
 @MarkerObjectFieldName(&quot;transactionData&quot;)
@@ -22,17 +22,17 @@ public class XformTransactionData extends TransactionData {
     private static final String XFORM_TRANSACTION_DATA = &quot;XformTransactionData&quot;;
 
     // TODO @JsonIgnore
-<span class="nc" id="L25">    private PipelineAdvice pipelineAdvice = null;</span>
+<span class="pc" id="L25">    private PipelineAdvice pipelineAdvice = null;</span>
 
-<span class="nc" id="L27">    @JsonIgnore</span>
+<span class="pc" id="L27">    @JsonIgnore</span>
     private SolutionAdvice currentSolutionAdvice = null;
 
     /**
      * Creates transaction data with a new event identifier.
      */
     public XformTransactionData() {
-<span class="nc" id="L34">        super();</span>
-<span class="nc" id="L35">    }</span>
+<span class="fc" id="L34">        super();</span>
+<span class="fc" id="L35">    }</span>
 
     /**
      * Creates transaction data for the event.

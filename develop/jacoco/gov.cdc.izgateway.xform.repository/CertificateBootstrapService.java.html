@@ -202,13 +202,13 @@ public class CertificateBootstrapService implements ApplicationListener&lt;Appli
         try {
 <span class="fc" id="L203">            KeyStore trustStore = loadOrCreateKeyStore(trustStorePath, password);</span>
 
-<span class="pc bpc" id="L205" title="1 of 2 branches missed.">            if (trustStore.containsAlias(CERTIFICATE_ALIAS)) {</span>
-<span class="nc" id="L206">                Certificate existingCert = trustStore.getCertificate(CERTIFICATE_ALIAS);</span>
-<span class="nc bnc" id="L207" title="All 2 branches missed.">                if (existingCert.equals(certificate)) {</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">            if (trustStore.containsAlias(CERTIFICATE_ALIAS)) {</span>
+<span class="fc" id="L206">                Certificate existingCert = trustStore.getCertificate(CERTIFICATE_ALIAS);</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">                if (existingCert.equals(certificate)) {</span>
 <span class="nc" id="L208">                    return;</span>
                 } else {
                     // Remove existing certificate if different
-<span class="nc" id="L211">                    trustStore.deleteEntry(CERTIFICATE_ALIAS);</span>
+<span class="fc" id="L211">                    trustStore.deleteEntry(CERTIFICATE_ALIAS);</span>
                 }
             }
 

@@ -48,15 +48,15 @@ public abstract class GenericFileRepository&lt;T extends BaseModel&gt; implement
 
     @Override
     public Set&lt;T&gt; getEntitySet() {
-<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (entities == null) {</span>
-<span class="nc" id="L52">            ObjectMapper mapper = new ObjectMapper();</span>
-<span class="nc" id="L53">            try (InputStream inputStream = Files.newInputStream(Paths.get(filePath))) {</span>
-<span class="nc" id="L54">                entities = mapper.readValue(inputStream, getTypeReference());</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (entities == null) {</span>
+<span class="fc" id="L52">            ObjectMapper mapper = new ObjectMapper();</span>
+<span class="fc" id="L53">            try (InputStream inputStream = Files.newInputStream(Paths.get(filePath))) {</span>
+<span class="fc" id="L54">                entities = mapper.readValue(inputStream, getTypeReference());</span>
 <span class="nc" id="L55">            } catch (IOException e) {</span>
 <span class="nc" id="L56">                throw new RepositoryRuntimeException(String.format(&quot;Error reading file: %s&quot;, e.getMessage()), e);</span>
-<span class="nc" id="L57">            }</span>
+<span class="fc" id="L57">            }</span>
         }
-<span class="nc" id="L59">        return entities;</span>
+<span class="fc" id="L59">        return entities;</span>
     }
 
     @Override
