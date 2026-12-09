@@ -33,6 +33,8 @@ Each section header will link to later in this document where descriptions for e
 | XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE                                       | client.ssl.key-store                               | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE                                 | spring.ssl.bundle.jks.xform-server.truststore.location | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_TRUST_WS_CLIENT_FILE                                     | client.ssl.trust-store                             | Value of SSL_SHARE + izgw_client_trust.bcfks             |
+| CLIENT_SSL_ENABLED_PROTOCOLS                                                | client.ssl.enabled-protocols                       | TLSv1.2,TLSv1.3                                          |
+| CLIENT_SSL_CIPHERS                                                          | client.ssl.ciphers                                 | The 10 cipher suites listed in CLIENT_SSL_CIPHERS        |
 | SERVER_SSL_BUNDLE_RELOAD_INTERVAL                                           | server.ssl.bundle-reload.interval                  | PT10S                                                    |
 | SERVER_SSL_BUNDLE_RELOAD_INITIAL_DELAY                                      | server.ssl.bundle-reload.initial-delay             | PT10S                                                    |
 | **[JWT Configuration](#jwt-configuration)**                                 |                                                    |                                                          |
@@ -155,6 +157,35 @@ The Transformation Service will fail to connect to any outbound server whose cer
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/client_keystore.bcfks```
+
+#### CLIENT_SSL_ENABLED_PROTOCOLS
+
+The TLS protocol versions that the outbound client offers. The default is `TLSv1.2,TLSv1.3`. The client negotiates
+the highest version that the remote server supports. The JDK setting `jdk.tls.disabledAlgorithms` disables TLS 1.1
+and older by default. Thus the client does not offer these versions, even if this list contains one.
+
+You can give the value as a comma-separated string or as a YAML list. Both forms give the same result. The
+environment variable overrides the YAML value.
+
+To keep all outbound connections on TLS 1.2, set this variable to `TLSv1.2` and restart the service.
+
+Example: ```TLSv1.2,TLSv1.3```
+
+#### CLIENT_SSL_CIPHERS
+
+The cipher suites that the outbound client offers. You can give the value as a comma-separated string or as a YAML
+list. The environment variable overrides the YAML value. The default is:
+
+- `TLS_AES_256_GCM_SHA384`
+- `TLS_AES_128_GCM_SHA256`
+- `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`
+- `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`
+- `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`
+- `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`
+- `TLS_DHE_RSA_WITH_AES_256_GCM_SHA384`
+- `TLS_DHE_DSS_WITH_AES_256_GCM_SHA384`
+- `TLS_DHE_RSA_WITH_AES_128_GCM_SHA256`
+- `TLS_DHE_DSS_WITH_AES_128_GCM_SHA256`
 
 #### SERVER_SSL_BUNDLE_RELOAD_INTERVAL
 
