@@ -55,7 +55,7 @@ Packages are under `gov.cdc.izgateway.xform`. `Application`'s `@ComponentScan` a
 
 **FHIR:** `endpoints/fhir/FhirController` (`/fhir/{destinationId}/…`: search, `Patient/$match`, `metadata`) turns a FHIR query into a V2 QBP (Z34/Z44) using `v2tofhir` `QBPUtils`. It calls `HubController` directly, then converts the RSP back to a FHIR `Bundle` with `v2tofhir` `MessageParser`. Design notes are in `docs/fhir/`.
 
-**Configuration API:** `api/*ApiController` serves CRUD under `/api/v1/...` (organizations, pipelines, solutions, mappings, access-controls, users, group-role-mappings, …). Lists use cursor paging from `BaseApiController`. DELETE returns 403 unless `xform.allow-delete-via-api=true`.
+**Configuration API:** `api/*ApiController` serves CRUD under `/api/v1/...` (organizations, pipelines, solutions, mappings, access-controls, users, group-role-mappings, …). Lists use cursor paging from `BaseApiController`. DELETE is controlled only by roles: each DELETE endpoint has `@RolesAllowed` (a `*_DELETER` role or `ADMIN`), and `GenericService.delete` also returns 403 if the caller can't access the item's organization. The old `xform.allow-delete-via-api` flag was removed (IGDD-2076) and nothing reads it, though `application.yml`, `docs/CONFIGURATION_REFERENCE.md` and `openspec/config.yaml` still mention it. Don't rely on it.
 
 **Storage:** `SPRING_DATABASE` selects the backend:
 - `file` (the default): JSON files under `XFORM_CONFIGURATIONS_DIRECTORY`, default `testing/configuration`.
