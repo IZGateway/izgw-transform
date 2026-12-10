@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This is the single instruction file for AI coding agents (Claude Code and GitHub Copilot) in this repository. `.github/copilot-instructions.md` is an exact copy, kept for Copilot clients that do not read `CLAUDE.md`. Edit only this file, then run `cp CLAUDE.md .github/copilot-instructions.md`. A CI check fails the pull request if the two differ.
+This is the single instruction file for AI coding agents (Claude Code and GitHub Copilot) in this repository. `.github/copilot-instructions.md` is an exact copy, kept for Copilot clients that do not read `CLAUDE.md`. Edit only the root `CLAUDE.md` (never the copy), then run `cp CLAUDE.md .github/copilot-instructions.md`. A CI check fails the pull request if the two differ.
 
 `izgw-transform` (artifact `gov.cdc.izgateway:xform`) is the IZ Gateway Transformation Service. It is a Java 21 / Maven Spring Boot app that receives HL7 V2 immunization messages over SOAP (and FHIR queries over REST), runs configurable per-organization transformation pipelines on them, and forwards them to the IZ Gateway Hub or an IIS. It is built on Spring Boot 4 / Spring Framework 7, Apache Camel 4, HAPI V2 (`hapi-structures-v251`), `izgw-core` and `v2tofhir`. Framework versions come from the `izgw-bom` parent; `pom.xml` has the current versions.
 
