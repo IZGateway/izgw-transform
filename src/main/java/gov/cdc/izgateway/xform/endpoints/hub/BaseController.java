@@ -19,6 +19,7 @@ import gov.cdc.izgateway.xform.services.OrganizationService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.camel.CamelExecutionException;
 import org.apache.camel.ProducerTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -69,7 +70,17 @@ public abstract class BaseController extends SoapControllerBase {
             throw new HubControllerFault(e.getCause());
         }
 
-        return checkResponseEntitySize(new ResponseEntity<>(context.getSubmitSingleMessageResponse(), HttpStatus.OK));
+        return checkResponseEntitySize(buildResponseEntity(context.getSubmitSingleMessageResponse(), context.getServiceContext()));
+    }
+
+    /**
+     * Build the HTTP response, applying any allowlisted headers an Operation wrote to
+     * {@code ServiceContext.responseHeaders} during pipeline execution (IGDD-3343).
+     */
+    protected <T> ResponseEntity<T> buildResponseEntity(T body, ServiceContext serviceContext) {
+        HttpHeaders headers = new HttpHeaders();
+        serviceContext.getResponseHeaders().forEach(headers::add);
+        return new ResponseEntity<>(body, headers, HttpStatus.OK);
     }
 
     protected Organization getOrganization(String commonName) throws Fault {

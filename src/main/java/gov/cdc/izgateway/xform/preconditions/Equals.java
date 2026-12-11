@@ -5,6 +5,8 @@ import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import gov.cdc.izgateway.xform.logging.advice.Advisable;
 import gov.cdc.izgateway.xform.logging.advice.Transformable;
+import gov.cdc.izgateway.xform.validation.HeaderAccessMode;
+import gov.cdc.izgateway.xform.validation.ValidHeaderPath;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,6 +25,7 @@ public class Equals implements Precondition, Advisable, Transformable {
     @NotNull(message = "required and cannot be empty")
     private UUID id;
     @NotNull(message = "required and cannot be empty")
+    @ValidHeaderPath(mode = HeaderAccessMode.READABLE)
     private String dataPath;
     @NotNull(message = "required and cannot be empty")
     private String comparisonValue;
@@ -58,6 +61,9 @@ public class Equals implements Precondition, Advisable, Transformable {
             return Objects.equals(this.comparisonValue, context.getState().get(stateKey));
         } else if (getDataPath().equals(XformConstants.CONTEXT_FACILITY_ID_PATH)) {
             return context.getFacilityId().equals(getComparisonValue());
+        } else if (this.dataPath.startsWith(XformConstants.HEADER_PATH_PREFIX)) {
+            String headerName = this.dataPath.substring(XformConstants.HEADER_PATH_PREFIX.length());
+            return Objects.equals(this.comparisonValue, context.getRequestHeader(headerName));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2Equals(this).evaluate(context);
         }

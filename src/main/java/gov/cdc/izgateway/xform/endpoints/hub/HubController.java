@@ -109,8 +109,8 @@ public class HubController extends BaseController /*SoapControllerBase*/ {
         } catch (CamelExecutionException | HL7Exception e) {
             throw new HubControllerFault(e.getCause());
         }
-        
-        return checkResponseEntitySize(new ResponseEntity<>(response, HttpStatus.OK));
+
+        return checkResponseEntitySize(buildResponseEntity(response, context.getServiceContext()));
     }
 
     /**
@@ -161,18 +161,20 @@ public class HubController extends BaseController /*SoapControllerBase*/ {
         } catch (HL7Exception e) {
 			throw new HubControllerFault(e.getCause());
 		}
-        
-        return checkResponseEntitySize(new ResponseEntity<>(response, HttpStatus.OK));
+
+        return checkResponseEntitySize(buildResponseEntity(response, context.getServiceContext()));
 	}
 
 	protected ServiceContext createServiceContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) throws Fault {
         try {
-            return new ServiceContext(organization,
+            ServiceContext serviceContext = new ServiceContext(organization,
                     EndpointUris.IZGTS_IISHubService,
                     EndpointUris.IZGHUB_IISHubService,
                     DataType.HL7V2,
                     submitSingleMessage.getFacilityID(),
                     submitSingleMessage.getHl7Message());
+            serviceContext.populateRequestHeaders(RequestContext.getHttpHeaders());
+            return serviceContext;
         } catch (HL7Exception e) {
             throw new HubControllerFault(e);
         }

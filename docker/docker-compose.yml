@@ -20,6 +20,7 @@ services:
       XFORM_CONFIGURATIONS_OPERATION-PRECONDITION-FIELDS: /configuration/operation-precondition-fields.json
       XFORM_CONFIGURATIONS_USERS: /configuration/users.json
       XFORM_CONFIGURATIONS_GROUP-ROLE-MAPPING: /configuration/group-role-mapping.json
+      XFORM_CONFIGURATIONS_HTTP-HEADER-ALLOWLIST: /configuration/http-header-allowlist.json
       XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE: /ssl/server_keystore.bcfks
       XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE: /ssl/server_keystore.bcfks
       XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE: /ssl/server_keystore.bcfks

@@ -5,6 +5,9 @@ import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import gov.cdc.izgateway.xform.logging.advice.Advisable;
 import gov.cdc.izgateway.xform.logging.advice.Transformable;
+import gov.cdc.izgateway.xform.constants.XformConstants;
+import gov.cdc.izgateway.xform.validation.HeaderAccessMode;
+import gov.cdc.izgateway.xform.validation.ValidHeaderPath;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +22,7 @@ public class Exists implements Precondition, Advisable, Transformable {
     @NotNull(message = "required and cannot be empty")
     private UUID id;
     @NotNull(message = "required and cannot be empty")
+    @ValidHeaderPath(mode = HeaderAccessMode.READABLE)
     private String dataPath;
 
     protected Exists() {
@@ -45,6 +49,9 @@ public class Exists implements Precondition, Advisable, Transformable {
         if (this.dataPath.startsWith("state.")) {
             String stateKey = this.dataPath.split("\\.")[1];
             return context.getState().containsKey(stateKey);
+        } else if (this.dataPath.startsWith(XformConstants.HEADER_PATH_PREFIX)) {
+            String headerName = this.dataPath.substring(XformConstants.HEADER_PATH_PREFIX.length());
+            return context.getRequestHeader(headerName) != null;
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2Exists(this).evaluate(context);
         }

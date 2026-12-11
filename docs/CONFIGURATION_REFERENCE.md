@@ -71,6 +71,7 @@ Each section header will link to later in this document where descriptions for e
 | XFORM_CONFIGURATIONS_OPERATION_PRECONDITION_FIELDS                          | xform.configurations.operation-precondition-fields | testing/configuration/operation-precondition-fields.json |
 | XFORM_CONFIGURATIONS_USERS                                                  | xform.configurations.users                         | testing/configuration/users.json                         |
 | XFORM_CONFIGURATIONS_GROUP_ROLE_MAPPING                                     | xform.configurations.group-role-mapping            | testing/configuration/group-role-mapping.json            |
+| XFORM_CONFIGURATIONS_HTTP_HEADER_ALLOWLIST                                  | xform.configurations.http-header-allowlist         | testing/configuration/http-header-allowlist.json         |
 | **[Logging Configuration](#logging-configuration)**                         |                                                    |                                                          |
 | LOGGING_LEVEL                                                               | N/A                                                | INFO                                                     |
 | ELASTIC_API_KEY                                                             | N/A                                                |                                                          |
@@ -343,6 +344,7 @@ There are different entities in the Transformation Service system necessary for 
 
 - Access Controls
 - Group Role Mappings
+- HTTP Header Allowlist
 - Mappings
 - Operation / Precondition Fields
 - Organizations
@@ -490,6 +492,30 @@ This
 Example file: [operation-precondition-fields.json](../testing/configuration/operation-precondition-fields.json)
 
 Default filename if using the XFORM_CONFIGURATIONS_DIRECTORY option is operation-precondition-fields.json
+
+### HTTP Header Allowlist
+
+A global, `admin`-gated allowlist of HTTP header names that Pipeline Preconditions and Operations are permitted to
+address via the `header.<Name>` data path (parallel to the existing `context.` and `state.` paths). Header name
+matching is case-insensitive. Each entry marks a header name as `readable` (usable in a Precondition), `writable`
+(usable as the destination of an Operation), or both. There is no hardcoded denylist - this allowlist is the only
+gate preventing a Pipeline from reading or writing an arbitrary inbound/outbound HTTP header.
+
+Example:
+
+```json
+{
+  "id": "6f1a1a9a-6e8e-4b0a-9a3e-5e7b8a0f1c2d",
+  "headerName": "X-EHX-Provider-Id",
+  "readable": true,
+  "writable": false,
+  "active": true
+}
+```
+
+Example file: [http-header-allowlist.json](../testing/configuration/http-header-allowlist.json)
+
+Default filename if using the XFORM_CONFIGURATIONS_DIRECTORY option is http-header-allowlist.json
 
 ### Organizations
 

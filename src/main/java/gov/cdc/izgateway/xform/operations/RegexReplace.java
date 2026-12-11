@@ -1,17 +1,22 @@
 package gov.cdc.izgateway.xform.operations;
 
+import gov.cdc.izgateway.xform.constants.XformConstants;
 import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import gov.cdc.izgateway.xform.exceptions.OperationException;
+import gov.cdc.izgateway.xform.validation.HeaderAccessMode;
+import gov.cdc.izgateway.xform.validation.ValidHeaderPath;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 
 @Getter
 @Setter
 public class RegexReplace extends BaseOperation implements Operation {
 
     @NotBlank(message = "required and cannot be empty")
+    @ValidHeaderPath(mode = HeaderAccessMode.WRITABLE)
     private String field;
     @NotBlank(message = "required and cannot be empty")
     private String regex;
@@ -36,7 +41,11 @@ public class RegexReplace extends BaseOperation implements Operation {
             log.trace("Operation: {} on '{}' with regex '{}' and replacement '{}'", this.getClass().getSimpleName(), this.field, this.regex, this.replacement);
         }
 
-        if (context.getDataType().equals(DataType.HL7V2)) {
+        if (this.field.startsWith(XformConstants.HEADER_PATH_PREFIX)) {
+            String headerName = this.field.substring(XformConstants.HEADER_PATH_PREFIX.length());
+            String currentValue = StringUtils.defaultString(context.getResponseHeader(headerName));
+            context.setResponseHeader(headerName, currentValue.replaceAll(this.regex, this.replacement));
+        } else if (context.getDataType().equals(DataType.HL7V2)) {
             Hl7v2RegexReplace regexReplace = new Hl7v2RegexReplace(this);
             regexReplace.execute(context);
         }
