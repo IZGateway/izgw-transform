@@ -29,10 +29,14 @@ Each section header will link to later in this document where descriptions for e
 | **[SSL and Keystore Configuration](#ssl-and-keystore-configuration)**       |                                                    |                                                          |
 | SSL_SHARE                                                                   | security.ssl-path                                  |                                                          |
 | COMMON_PASS                                                                 | N/A                                                |                                                          |
-| XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE                                   | server.ssl.key-store                               | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
+| XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE                                   | spring.ssl.bundle.jks.xform-server.keystore.location   | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE                                       | client.ssl.key-store                               | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
-| XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE                                 | server.ssl.trust-store                             | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
+| XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE                                 | spring.ssl.bundle.jks.xform-server.truststore.location | Value of SSL_SHARE + /awsdev_keystore.bcfks              |
 | XFORM_CRYPTO_STORE_TRUST_WS_CLIENT_FILE                                     | client.ssl.trust-store                             | Value of SSL_SHARE + izgw_client_trust.bcfks             |
+| CLIENT_SSL_ENABLED_PROTOCOLS                                                | client.ssl.enabled-protocols                       | TLSv1.2,TLSv1.3                                          |
+| CLIENT_SSL_CIPHERS                                                          | client.ssl.ciphers                                 | The 10 cipher suites listed in CLIENT_SSL_CIPHERS        |
+| SERVER_SSL_BUNDLE_RELOAD_INTERVAL                                           | server.ssl.bundle-reload.interval                  | PT10S                                                    |
+| SERVER_SSL_BUNDLE_RELOAD_INITIAL_DELAY                                      | server.ssl.bundle-reload.initial-delay             | PT10S                                                    |
 | **[JWT Configuration](#jwt-configuration)**                                 |                                                    |                                                          |
 | XFORM_JWT_PROVIDER                                                          | jwt.provider                                       | shared-secret                                            |
 | XFORM_JWT_SECRET                                                            | jwt.shared-secret                                  |                                                          |
@@ -115,11 +119,13 @@ use the same password.
 
 Full path to the keystore file containing the server's SSL private key and certificate for HTTPS connections.
 
+This file is for INBOUND connections: the HTTPS listener presents this certificate to clients. It is the keystore
+of the named SSL bundle `xform-server`. When the file changes on disk, the service loads it without a restart. See
+[Server Certificate Rotation](#server-certificate-rotation).
+
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
-
-TODO - This is for INBOUND connections correct?
 
 #### XFORM_CRYPTO_STORE_KEY_WS_CLIENT_FILE
 
@@ -135,6 +141,9 @@ Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
 
 Full path to the truststore file containing trusted CA certificates for validating incoming client certificates.
 
+It is the truststore of the named SSL bundle `xform-server`. When the file changes on disk, the service loads it
+without a restart. See [Server Certificate Rotation](#server-certificate-rotation).
+
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/server_keystore.bcfks```
@@ -149,6 +158,67 @@ The Transformation Service will fail to connect to any outbound server whose cer
 This needs to be the full path to the file, if this value is specified, SSL_SHARE is not taken into account.
 
 Example: ```/usr/share/izgw-xform/conf/client_keystore.bcfks```
+
+#### CLIENT_SSL_ENABLED_PROTOCOLS
+
+The TLS protocol versions that the outbound client offers. The default is `TLSv1.2,TLSv1.3`. The client negotiates
+the highest version that the remote server supports. The JDK setting `jdk.tls.disabledAlgorithms` disables TLS 1.1
+and older by default. Thus the client does not offer these versions, even if this list contains one.
+
+You can give the value as a comma-separated string or as a YAML list. Both forms give the same result. The
+environment variable overrides the YAML value.
+
+To keep all outbound connections on TLS 1.2, set this variable to `TLSv1.2` and restart the service.
+
+Example: ```TLSv1.2,TLSv1.3```
+
+#### CLIENT_SSL_CIPHERS
+
+The cipher suites that the outbound client offers. You can give the value as a comma-separated string or as a YAML
+list. The environment variable overrides the YAML value. The default is:
+
+- `TLS_AES_256_GCM_SHA384`
+- `TLS_AES_128_GCM_SHA256`
+- `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`
+- `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`
+- `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`
+- `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`
+- `TLS_DHE_RSA_WITH_AES_256_GCM_SHA384`
+- `TLS_DHE_DSS_WITH_AES_256_GCM_SHA384`
+- `TLS_DHE_RSA_WITH_AES_128_GCM_SHA256`
+- `TLS_DHE_DSS_WITH_AES_128_GCM_SHA256`
+
+#### SERVER_SSL_BUNDLE_RELOAD_INTERVAL
+
+The time between two checks for a changed server keystore or truststore file, as an ISO-8601 duration. The default is
+`PT10S` (10 seconds). See [Server Certificate Rotation](#server-certificate-rotation).
+
+#### SERVER_SSL_BUNDLE_RELOAD_INITIAL_DELAY
+
+The time from startup to the first check for a changed server keystore or truststore file, as an ISO-8601 duration.
+The default is `PT10S` (10 seconds).
+
+#### Server Certificate Rotation
+
+The HTTPS listener loads a rotated server keystore or truststore without a restart. The service compares the
+modification time of the two files at each reload interval. When a file is newer, the service loads both files again.
+New TLS connections then get the new certificate or the new trusted authorities. Open connections keep their current
+TLS session.
+
+The service does not use file system events, because they do not work for a file that a different host writes to a
+network file system such as AWS EFS.
+
+To rotate the server certificate:
+
+1. Write the new keystore to a temporary file in the same directory as the current keystore.
+2. Rename the temporary file to the name of the current keystore. A rename prevents a load of a partly written file.
+3. Make sure that the file gets the current time as its modification time. Do not keep the original timestamp of the
+   file (do not use `cp -p`, `rsync -a`, or `tar -x` without `-m`). The service does not find a file with an older
+   modification time.
+4. Wait for one reload interval. Then look for the log message `Reloaded SSL bundle xform-server after keystore/truststore change`.
+
+If the service cannot load the new file, it logs `Failed to reload SSL bundle xform-server` and continues to use the
+previous certificate. The service tries again at each reload interval until it can load the file.
 
 ### JWT Configuration
 

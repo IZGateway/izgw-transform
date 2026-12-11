@@ -1,3 +1,26 @@
+# IZ Gateway Transformation Service 0.25.0
+
+Released 2026-12-07.
+
+- ci: install newman (same change as PR #298) (5ee0d2790)
+- chore: Update dependency suppression for swagger (be40adc2d)
+- chore: Update izgw-bom and v2tofhir to release versions (2c524a75a)
+- chore: Bump izgw-bom and v2tofhir to next snapshots (94af57323)
+- chore: bump version to 0.25.0-SNAPSHOT (f2fffc6d3)
+
+# IZ Gateway Transformation Service 0.24.0
+
+Released 2026-11-03.
+
+- IGDD-3562 Suppress marker names in JSON logs ([#292](https://github.com/IZGateway/izgw-transform/pull/292))
+- fix: Add AIRA too patient given name for FHIR  test because of C&K ([#291](https://github.com/IZGateway/izgw-transform/pull/291))
+
+# IZ Gateway Transformation Service 0.23.0
+
+Released 2026-09-30.
+
+- IGDD-2353: Migrate izgw-transform to Spring Boot 4 / Framework 7 / Tomcat 11 ([#290](https://github.com/IZGateway/izgw-transform/pull/290))
+
 # IZ Gateway Transformation Service 0.22.1
 
 Released 2026-09-09.

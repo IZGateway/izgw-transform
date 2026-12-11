@@ -5,14 +5,15 @@
 	<parent>
         <groupId>gov.cdc.izgw</groupId>
         <artifactId>izgw-bom</artifactId>
-        <version>1.16.0-SNAPSHOT</version>
+        <version>1.20.0-SNAPSHOT</version>
         <relativePath />
 	</parent>
 	<groupId>gov.cdc.izgateway</groupId>
 	<artifactId>xform</artifactId>
-    	<version>0.23.0-SNAPSHOT</version>
+    	<version>0.26.0-SNAPSHOT</version>
 	<name>xform</name>
 	<description>IZ Gateway Xform Service</description>
+	<url>https://github.com/IZGateway/izgw-transform</url>
 	<properties>
 		<java.version>21</java.version>
 		<timestamp>${maven.build.timestamp}</timestamp>
@@ -25,7 +26,22 @@
 		<xform.testing.common.pass>XFORM_TESTING_COMMON_PASS</xform.testing.common.pass>
 
 		<!-- JaCoCo Configuration -->
-		<jacoco.version>0.8.13</jacoco.version>
+		<jacoco.version>0.8.16</jacoco.version>
+
+		<!-- Versions owned by this project (not managed by izgw-bom). Kept as properties so the
+		     Security Updates workflow (versions:update-properties) can update them. Which updates
+		     are allowed (patch and minor, never major) comes from the versions-maven-plugin
+		     configuration inherited from izgw-bom. -->
+		<guava.version>33.8.0-jre</guava.version>
+		<maven-site-plugin.version>3.22.0</maven-site-plugin.version>
+		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+		<dockerfile-maven-plugin.version>1.4.13</dockerfile-maven-plugin.version>
+		<jnr-unixsocket.version>0.39.10</jnr-unixsocket.version>
+		<dependency-check-maven.version>12.2.2</dependency-check-maven.version>
+		<dependency-check-maven-report.version>8.4.3</dependency-check-maven-report.version>
+		<maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+		<maven-project-info-reports-plugin.version>3.9.0</maven-project-info-reports-plugin.version>
+		<maven-surefire-report-plugin.version>3.6.1</maven-surefire-report-plugin.version>
 		<jacoco.jar>${user.home}/.m2/repository/org/jacoco/org.jacoco.agent/${jacoco.version}/org.jacoco.agent-${jacoco.version}.jar</jacoco.jar>
 		<surefire.argLine>
 			-Xmx2048m
@@ -78,6 +94,18 @@
             </releases>
         </repository>
 	</repositories>
+	<dependencyManagement>
+		<dependencies>
+			<!-- TEMPORARY override for CVE-2026-102554. Remove once HAPI's guava is
+			     >= 33.7.2 (see hapifhir/hapi-fhir#8568) and/or izgw-bom manages guava,
+			     otherwise it will silently downgrade any newer guava version. -->
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${guava.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<!-- Lombok -->
 		<dependency>
@@ -103,12 +131,12 @@
 		<dependency>
 			<groupId>gov.cdc.izgw</groupId>
 			<artifactId>izgw-core</artifactId>
-			<version>3.7.0-SNAPSHOT</version>
+			<version>3.11.0-SNAPSHOT</version>
 		</dependency>
 		<dependency>
 			<groupId>gov.cdc.izgw</groupId>
 			<artifactId>v2tofhir</artifactId>
-			<version>2.7.0-SNAPSHOT</version>
+			<version>2.10.0-SNAPSHOT</version>
 			<exclusions>
 				<exclusion>
 					<groupId>org.xerial</groupId>
@@ -144,7 +172,7 @@
 				<plugin>
 					<groupId>org.apache.maven.plugins</groupId>
 					<artifactId>maven-site-plugin</artifactId>
-					<version>3.21.0</version>
+					<version>${maven-site-plugin.version}</version>
 				</plugin>
 				<plugin>
 					<groupId>org.jacoco</groupId>
@@ -200,8 +228,23 @@
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<!-- Exposes ${org.mockito:mockito-core:jar} so Mockito can be attached as a
+							 -javaagent at JVM start (see the surefire argLine). This avoids the JDK 21 warning
+							 "A Java agent has been loaded dynamically" (IGDD-2974). -->
+						<id>mockito-agent-path</id>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-checkstyle-plugin</artifactId>
-				<version>3.4.0</version>
+				<version>${maven-checkstyle-plugin.version}</version>
 				<executions>
 					<execution>
 						<id>validate</id>
@@ -268,21 +311,27 @@
 			<plugin>
 				<groupId>com.spotify</groupId>
 				<artifactId>dockerfile-maven-plugin</artifactId>
-				<version>1.4.7</version>
+				<version>${dockerfile-maven-plugin.version}</version>
 				<dependencies>
 					<dependency>
 						<groupId>com.github.jnr</groupId>
 						<artifactId>jnr-unixsocket</artifactId>
-						<version>0.38.14</version>
+						<version>${jnr-unixsocket.version}</version>
 					</dependency>
 				</dependencies>
+				<!-- Each dockerfile goal attaches a docker-info jar with the classifier "docker-info".
+					 A second attach with the same classifier prints "[WARNING] artifact ...:docker-info:...
+					 already attached, replace previous instance" (IGDD-2974). Thus:
+					 1. build-image runs only the build goal. The build goal already tags the image as
+					    izgw-transform:${image.tag}-${buildno}, so a tag goal with the same tag is not necessary.
+					 2. tag-latest uses its own classifier. docker-compose.yml uses izgw-transform:latest.
+					 Nothing reads the docker-info jars. This plugin version has no option to skip them. -->
 				<executions>
 					<execution>
 						<id>build-image</id>
 						<phase>install</phase>
 						<goals>
 							<goal>build</goal>
-							<goal>tag</goal>
 						</goals>
 						<configuration>
 							<tag>${image.tag}-${buildno}</tag>
@@ -296,6 +345,7 @@
 						</goals>
 						<configuration>
 							<tag>latest</tag>
+							<classifier>docker-info-latest</classifier>
 						</configuration>
 					</execution>
 				</executions>
@@ -310,6 +360,12 @@
 			<plugin>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
+					<!-- @{argLine} keeps the JaCoCo agent. The Mockito agent is attached at JVM start,
+						 which avoids the JDK 21 dynamic agent warning (IGDD-2974). The surefire.argLine
+						 property above is not used here on purpose: it was never applied to the tests.
+						 -Xshare:off stops the JVM class data sharing warning. The agents add jars to the
+						 bootstrap classpath, so class data sharing works only in part. Tests only. -->
+					<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
 					<environmentVariables>
 						<SSL_SHARE>${project.build.directory}</SSL_SHARE>
 						<COMMON_PASS>${xform.testing.common.pass}</COMMON_PASS>
@@ -328,7 +384,7 @@
                          -->
 				<groupId>org.owasp</groupId>
 				<artifactId>dependency-check-maven</artifactId>
-				<version>12.1.1</version>
+				<version>${dependency-check-maven.version}</version>
 				<configuration>
                     <!--nvdApiKey>${env.NVDAPIKEY}</nvdApiKey-->
 					<formats>
@@ -365,7 +421,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-javadoc-plugin</artifactId>
-				<version>3.12.0</version>
+				<version>${maven-javadoc-plugin.version}</version>
 				<configuration>
 					<failOnError>true</failOnError>
 				</configuration>
@@ -373,13 +429,18 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-project-info-reports-plugin</artifactId>
-				<version>3.6.1</version>
+				<version>${maven-project-info-reports-plugin.version}</version>
 				<reportSets>
 					<reportSet>
 						<reports>
 							<report>index</report>
 							<report>dependencies</report>
 							<report>dependency-info</report>
+							<!-- This report prints three warnings "Unable to create Maven project for
+								 org.apache.pulsar:tiered-storage-parent|jcloud|file-system" (IGDD-2974).
+								 Pulsar's own BOM, which Spring Boot imports, lists these modules, but Pulsar
+								 no longer publishes them to Maven Central. This project does not use Pulsar.
+								 The warnings are known and need no fix. -->
 							<report>dependency-management</report>
 							<report>distribution-management</report>
 							<report>licenses</report>
@@ -392,12 +453,27 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-report-plugin</artifactId>
-				<version>3.5.3</version>
+				<version>${maven-surefire-report-plugin.version}</version>
+			</plugin>
+			<plugin>
+				<!-- Source cross-reference. Without it, the site prints
+					 "Unable to locate Test Source XRef to link to" (IGDD-2974). -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jxr-plugin</artifactId>
+				<version>3.6.0</version>
+				<reportSets>
+					<reportSet>
+						<reports>
+							<report>jxr</report>
+							<report>test-jxr</report>
+						</reports>
+					</reportSet>
+				</reportSets>
 			</plugin>
 			<plugin>
 				<groupId>org.owasp</groupId>
 				<artifactId>dependency-check-maven</artifactId>
-				<version>8.4.3</version>
+				<version>${dependency-check-maven-report.version}</version>
 				<configuration>
 					<!--nvdApiKey>${env.NVDAPIKEY}</nvdApiKey-->
 					<formats>
@@ -426,7 +502,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.13</version>
+				<version>${jacoco.version}</version>
 				<reportSets>
 					<reportSet>
 						<reports>

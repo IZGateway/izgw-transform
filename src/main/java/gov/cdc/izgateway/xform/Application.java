@@ -6,7 +6,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.security.Security;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -19,8 +18,6 @@ import org.apache.catalina.connector.Connector;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.coyote.ProtocolHandler;
-import org.apache.coyote.http11.AbstractHttp11JsseProtocol;
 import org.bouncycastle.crypto.CryptoServicesRegistrar;
 import org.bouncycastle.crypto.EntropySourceProvider;
 import org.bouncycastle.crypto.fips.FipsDRBG;
@@ -32,17 +29,19 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.web.embedded.tomcat.TomcatConnectorCustomizer;
-import org.springframework.boot.web.embedded.tomcat.TomcatContextCustomizer;
-import org.springframework.boot.web.embedded.tomcat.TomcatProtocolHandlerCustomizer;
-import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.tomcat.TomcatConnectorCustomizer;
+import org.springframework.boot.tomcat.TomcatContextCustomizer;
+import org.springframework.boot.tomcat.TomcatProtocolHandlerCustomizer;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServer;
 import org.springframework.boot.web.servlet.ServletContextInitializer;
 import org.springframework.context.ApplicationContextException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
-import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -55,13 +54,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import gov.cdc.izgateway.security.SSLImplementation;
+import gov.cdc.izgateway.security.ocsp.RevocationChecker;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Contact;
 import io.swagger.v3.oas.annotations.info.License;
 import io.swagger.v3.oas.annotations.info.Info;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Spring Boot entry point and web configuration for the IZ Gateway Transformation Service.
+ */
 @Slf4j
 @OpenAPIDefinition(
         info = @Info(
@@ -75,7 +77,16 @@ import lombok.extern.slf4j.Slf4j;
         )
 )
 @SpringBootApplication
-@ComponentScan(basePackages={"gov.cdc.izgateway.xform", "gov.cdc.izgateway.soap.net", "gov.cdc.izgateway.configuration","gov.cdc.izgateway.security","gov.cdc.izgateway.service.impl"})
+// IGDD-3686: needed for ServerSslBundleReloadScheduler. With scheduling enabled, Spring Boot also
+// excludes @Scheduled beans from spring.main.lazy-initialization, so the scheduler starts.
+@EnableScheduling
+// IGDD-3686: RevocationChecker is @Lazy(false) since izgw-core 3.9.0 and needs an
+// ICertificateStatusService bean, which this service does not have. With izgw-core 3.8.0 Spring
+// never created it, so OCSP checks of inbound client certificates were never active here.
+// Excluding it keeps that behavior. Enabling OCSP is a separate feature.
+@ComponentScan(
+        basePackages={"gov.cdc.izgateway.xform", "gov.cdc.izgateway.soap.net", "gov.cdc.izgateway.configuration","gov.cdc.izgateway.security","gov.cdc.izgateway.service.impl"},
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = RevocationChecker.class))
 public class Application implements WebMvcConfigurer {
     private static final Map<String, byte[]> staticPages = new TreeMap<>();
     static final String BUILD = "build";
@@ -86,12 +97,17 @@ public class Application implements WebMvcConfigurer {
 
     private static SecureRandom secureRandom;
 
-    private static AbstractHttp11JsseProtocol<?> protocol;
-    public static void reloadSsl() {
-        if (protocol != null) {
-            protocol.reloadSslHostConfigs();
-        }
+    /**
+     * Creates the application configuration; Spring calls this constructor.
+     */
+    public Application() {
     }
+
+    /**
+     * Initializes the FIPS security providers and starts the Spring application.
+     *
+     * @param args the command line arguments
+     */
     public static void main(String[] args) {
         initialize();
 
@@ -152,15 +168,29 @@ public class Application implements WebMvcConfigurer {
         }
     }
 
+    /**
+     * Called by the JVM shutdown hook. It does nothing at this time.
+     */
     public static void shutdown() {
     }
 
+    /**
+     * Returns the build identifier from the "Build:" line of the build.txt resource.
+     *
+     * @return the build identifier
+     */
     public static String getBuild() {
         byte[] v = staticPages.get(BUILD);
         String version = v == null ? "" : new String(v);
         return StringUtils.substringBetween(version, "Build:", "\n").trim();
     }
 
+    /**
+     * Returns the content of a loaded static resource as a UTF-8 string.
+     *
+     * @param page the name of the static resource
+     * @return the content of the resource
+     */
     public static String getPage(String page) {
         return new String(staticPages.get(page), StandardCharsets.UTF_8);
     }
@@ -200,6 +230,14 @@ public class Application implements WebMvcConfigurer {
     @Value("${server.local-port:9081}")
     private int additionalPort;
 
+    /**
+     * Creates the security filter chain. It permits all requests, enables X.509 client certificate
+     * authentication, and disables CSRF protection unless security.enable-csrf is true.
+     *
+     * @param http the HTTP security builder
+     * @return the security filter chain
+     * @throws Exception if the filter chain cannot be built
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a.requestMatchers("/**").permitAll())
@@ -211,18 +249,35 @@ public class Application implements WebMvcConfigurer {
         return http.build();
     }
 
+    // Boot 4 / Framework 7: use the ServerBuilder hook, not the legacy
+    // configureMessageConverters(List). createMessageConverters() calls
+    // registerDefaults() before this hook, so the defaults (Jackson included) are
+    // always present and we only add to them. The legacy list path still has the trap
+    // that getMessageConverters() only adds defaults when the list is left empty, so
+    // populating configureMessageConverters(List) silently dropped every default
+    // converter app-wide -- Boot 4's WebMvcAutoConfigurationAdapter no longer
+    // contributes to that list, leaving our two converters as the only entries.
+    //
+    // addCustomConverter places these ahead of the defaults, which preserves the
+    // original add(0, new FhirConverter()) intent: FhirConverter still beats the
+    // Jackson converters to application/json FHIR content, because we prefer the
+    // HAPI based FHIR parsers over the jackson ones for FHIR content.
+    // SoapMessageConverter ahead of the defaults is safe because its
+    // canRead/canWrite both require SoapMessage.class.isAssignableFrom(clazz), so it
+    // can never claim a String or JSON payload regardless of its position.
     @Override
-    public void configureMessageConverters(List<HttpMessageConverter<?>> messageConverters) {
+    public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
         SoapMessageConverter smc = new SoapMessageConverter(SoapMessageConverter.INBOUND);
         smc.setHub(true);
-        messageConverters.add(smc);
-        // FhirConverter should go before jackson converters
-        // because they also handle application/json and we'd
-        // prefer to use the HAPI based FHIR parsers rather
-        // than the jackson ones for FHIR content.
-        messageConverters.add(0, new FhirConverter());
+        builder.addCustomConverter(smc);
+        builder.addCustomConverter(new FhirConverter());
     }
     
+    /**
+     * Creates a user details service that gives each user name the ROLE_USER authority.
+     *
+     * @return the user details service
+     */
     @Bean
     public UserDetailsService userDetailsService() {
         return new UserDetailsService() {
@@ -240,21 +295,6 @@ public class Application implements WebMvcConfigurer {
         configurer.ignoreAcceptHeader(true).defaultContentType(MediaType.APPLICATION_XML, MediaType.APPLICATION_JSON, MediaType.ALL);
     }
     @Bean
-    TomcatConnectorCustomizer reloadConnectorCustomizer() {
-        return Application::customizeConnector;
-    }
-
-    public static void customizeConnector(Connector connector) {
-        if ("https".equals(connector.getScheme())) {
-            ProtocolHandler p = connector.getProtocolHandler();
-            if (p instanceof AbstractHttp11JsseProtocol<?> jsse) {
-                Application.protocol = jsse;
-                jsse.setSslImplementationName(SSLImplementation.class.getName());
-            }
-        }
-    }
-
-    @Bean
     TomcatServletWebServerFactory tomcatServletWebServerFactory(
             ObjectProvider<TomcatConnectorCustomizer> connectorCustomizers,
             ObjectProvider<TomcatContextCustomizer> contextCustomizers,
@@ -270,9 +310,9 @@ public class Application implements WebMvcConfigurer {
                 }
             }
         };
-        factory.getTomcatConnectorCustomizers().addAll(connectorCustomizers.orderedStream().toList());
-        factory.getTomcatContextCustomizers().addAll(contextCustomizers.orderedStream().toList());
-        factory.getTomcatProtocolHandlerCustomizers().addAll(protocolHandlerCustomizers.orderedStream().toList());
+        factory.getConnectorCustomizers().addAll(connectorCustomizers.orderedStream().toList());
+        factory.getContextCustomizers().addAll(contextCustomizers.orderedStream().toList());
+        factory.getProtocolHandlerCustomizers().addAll(protocolHandlerCustomizers.orderedStream().toList());
         if (additionalPort < 1) {
             return factory;
         }
@@ -280,7 +320,7 @@ public class Application implements WebMvcConfigurer {
         connector.setScheme("http");
         connector.setPort(additionalPort);
         connector.setProperty("minSpareThreads", "3");  // This is for local administration, we don't need many.
-        factory.addAdditionalTomcatConnectors(connector);
+        factory.addAdditionalConnectors(connector);
         return factory;
     }
 }

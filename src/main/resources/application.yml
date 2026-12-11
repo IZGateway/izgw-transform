@@ -43,6 +43,47 @@ spring:
       enabled: true
       max-file-size: 15GB
       max-request-size: 15GB
+  web:
+    error:
+      # Boot 4 renamed server.error.* to spring.web.error.*; the old key is
+      # deprecation level=error since 4.0.0 and is silently ignored, which drops
+      # the `message` field from error bodies entirely. (IGDD-2353)
+      include-message: always
+  ssl:
+    bundle:
+      jks:
+        xform-server:
+          # IGDD-3686: reload-on-update is off on purpose. It uses java.nio WatchService
+          # (inotify on Linux), which does not see a change that a different host writes to
+          # an AWS EFS (NFS) volume. ServerSslBundleReloadScheduler polls the file
+          # modification time instead (izgw-core ServerSslBundleReloader).
+          reload-on-update: false
+          # With server.ssl.bundle set, Tomcat reads protocols and ciphers only from here.
+          options:
+            enabled-protocols:
+              - TLSv1.2
+              - TLSv1.3
+            ciphers:
+              - TLS_AES_256_GCM_SHA384
+              - TLS_AES_128_GCM_SHA256
+              - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+              - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+              - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+              - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+              - TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
+              - TLS_DHE_DSS_WITH_AES_256_GCM_SHA384
+              - TLS_DHE_RSA_WITH_AES_128_GCM_SHA256
+              - TLS_DHE_DSS_WITH_AES_128_GCM_SHA256
+          keystore:
+            location: ${XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE:${security.ssl-path}/awsdev_keystore.bcfks}
+            password: ${COMMON_PASS:}
+            provider: BCFIPS
+            type: bcfks
+          truststore:
+            location: ${XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE:${security.ssl-path}/awsdev_keystore.bcfks}
+            password: ${COMMON_PASS:}
+            provider: BCFIPS
+            type: bcfks
 
 elastic:
   api-key: ${ELASTIC_API_KEY:}
@@ -82,41 +123,23 @@ springdoc:
   paths-to-match: /api/**
 
 server:
-  error:
-    include-message: always
   hostname: ${XFORM_SERVER_HOSTNAME:dev.izgateway.org}
   protocol: https
   port: ${XFORM_SERVER_PORT:444}
   local-port: 9082
+  # Keep getRemoteAddr() returning the load balancer's address rather than the
+  # X-Forwarded-For client. izgw-core's IpAddressFilter allowlists only internal
+  # CIDRs, so resolving the real client IP denies every request. Set explicitly
+  # so the behavior no longer depends on the Boot default or platform detection.
+  # (IGDD-2353)
+  forward-headers-strategy: none
   ssl:
     enabled: true
     client-auth: want
-    enabled-protocols:
-      - TLSv1.2
-      - TLSv1.3
-    ciphers:
-      - TLS_AES_256_GCM_SHA384
-      - TLS_AES_128_GCM_SHA256
-      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-      - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
-      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-      - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
-      - TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
-      - TLS_DHE_DSS_WITH_AES_256_GCM_SHA384
-      - TLS_DHE_RSA_WITH_AES_128_GCM_SHA256
-      - TLS_DHE_DSS_WITH_AES_128_GCM_SHA256
-
-
-
-    key-store: ${XFORM_CRYPTO_STORE_KEY_TOMCAT_SERVER_FILE:${security.ssl-path}/awsdev_keystore.bcfks}
-    key-store-password: ${COMMON_PASS:}
-    key-store-provider: BCFIPS
-    key-store-type: bcfks
-
-    trust-store: ${XFORM_CRYPTO_STORE_TRUST_TOMCAT_SERVER_FILE:${security.ssl-path}/awsdev_keystore.bcfks}
-    trust-store-password: ${COMMON_PASS:}
-    trust-store-provider: BCFIPS
-    trust-store-type: bcfks
+    # IGDD-3686: the keystore, truststore, enabled protocols and ciphers come from the named
+    # bundle spring.ssl.bundle.jks.xform-server. With a bundle selected, Tomcat ignores the
+    # legacy server.ssl.key-store/trust-store/enabled-protocols/ciphers properties.
+    bundle: xform-server
 
 client:
   contentType: text/xml

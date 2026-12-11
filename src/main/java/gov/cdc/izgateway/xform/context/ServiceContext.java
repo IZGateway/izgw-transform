@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
+/**
+ * Mutable per-message state that is passed through a pipeline, including the request and response messages and the current data flow direction.
+ */
 @Data
 public class ServiceContext {
     private UUID organizationId;
@@ -23,12 +26,24 @@ public class ServiceContext {
     private DataFlowDirection currentDirection;
     private DataType dataType;
     private HashMap<String, String> state;
+    /** The facility identifier of the message, compared by the facility preconditions. */
     public String facilityId;
     /** Inbound HTTP headers from the original caller request, keyed case-insensitively; multi-value headers are comma-joined. */
     private Map<String, String> requestHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     /** Headers to be written on the HTTP response to the caller, keyed case-insensitively. */
     private Map<String, String> responseHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
+    /**
+     * Creates a context in the request direction and parses the raw message if the data type is HL7 v2.
+     *
+     * @param organizationId the organization identifier
+     * @param inboundEndpoint the inbound endpoint
+     * @param outboundEndpoint the outbound endpoint
+     * @param dataType the data type of the message
+     * @param facilityId the facility identifier
+     * @param rawMessage the raw message text
+     * @throws HL7Exception if the HL7 v2 message cannot be parsed
+     */
     public ServiceContext(UUID organizationId, String inboundEndpoint, String outboundEndpoint, DataType dataType, String facilityId, String rawMessage) throws HL7Exception {
         this.organizationId = organizationId;
         this.inboundEndpoint = inboundEndpoint;
@@ -81,6 +96,11 @@ public class ServiceContext {
         return this.responseMessage;
     }
 
+    /**
+     * Sets the message for the current direction.
+     *
+     * @param message the message to set as the request or response message
+     */
     public void setCurrentMessage(Message message) {
         if (this.currentDirection == DataFlowDirection.REQUEST) {
             this.requestMessage = message;
