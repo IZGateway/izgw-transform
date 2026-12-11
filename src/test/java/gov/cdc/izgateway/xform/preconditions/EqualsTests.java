@@ -3,14 +3,62 @@ package gov.cdc.izgateway.xform.preconditions;
 import ca.uhn.hl7v2.HL7Exception;
 import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class EqualsTests {
+
+    @Test
+    void testHeaderTrue() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1", "value2")));
+
+        Equals eq = new Equals();
+        eq.setId(UUID.randomUUID());
+        eq.setDataPath("header.X-Test-Header");
+        eq.setComparisonValue("value1,value2");
+
+        assertTrue(
+                eq.evaluate(context)
+        );
+    }
+
+    @Test
+    void testHeaderCaseInsensitiveTrue() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1")));
+
+        Equals eq = new Equals();
+        eq.setId(UUID.randomUUID());
+        eq.setDataPath("header.x-test-header");
+        eq.setComparisonValue("value1");
+
+        assertTrue(
+                eq.evaluate(context)
+        );
+    }
+
+    @Test
+    void testHeaderFalse() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1")));
+
+        Equals eq = new Equals();
+        eq.setId(UUID.randomUUID());
+        eq.setDataPath("header.X-Test-Header");
+        eq.setComparisonValue("other-value");
+
+        assertFalse(
+                eq.evaluate(context)
+        );
+    }
 
     @ParameterizedTest
     @CsvSource({

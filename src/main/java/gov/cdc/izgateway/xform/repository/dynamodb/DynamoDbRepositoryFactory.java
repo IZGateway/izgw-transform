@@ -21,6 +21,7 @@ public class DynamoDbRepositoryFactory implements RepositoryFactory {
     // Lazy-initialized repositories
     private AccessControlRepository acr;
     private GroupRoleMappingRepository grmr;
+    private HttpHeaderAllowlistRepository hhar;
     private MappingRepository mr;
     private OperationPreconditionFieldRepository opfr;
     private OrganizationRepository or;
@@ -56,6 +57,14 @@ public class DynamoDbRepositoryFactory implements RepositoryFactory {
             grmr = new GroupRoleMappingRepository(dynamoDbClient, tableName);
         }
         return grmr;
+    }
+
+    @Override
+    public XformRepository<HttpHeaderAllowlist> httpHeaderAllowlistRepository() {
+        if (hhar == null) {
+            hhar = new HttpHeaderAllowlistRepository(dynamoDbClient, tableName);
+        }
+        return hhar;
     }
 
     @Override

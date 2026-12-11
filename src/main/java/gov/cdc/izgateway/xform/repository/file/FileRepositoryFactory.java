@@ -18,6 +18,7 @@ public class FileRepositoryFactory implements RepositoryFactory {
 
     private final String accessControlFilePath;
     private final String groupRoleMappingFilePath;
+    private final String httpHeaderAllowlistFilePath;
     private final String mappingFilePath;
     private final String operationPreconditionFieldFilePath;
     private final String organizationFilePath;
@@ -28,6 +29,7 @@ public class FileRepositoryFactory implements RepositoryFactory {
     // Lazy-initialized repositories
     private AccessControlRepository acr;
     private GroupRoleMappingRepository grmr;
+    private HttpHeaderAllowlistRepository hhar;
     private MappingRepository mr;
     private OperationPreconditionFieldRepository opfr;
     private OrganizationRepository or;
@@ -50,6 +52,7 @@ public class FileRepositoryFactory implements RepositoryFactory {
     public FileRepositoryFactory(
             @Value("${xform.configurations.access-control}") String accessControlFilePath,
             @Value("${xform.configurations.group-role-mapping}") String groupRoleMappingFilePath,
+            @Value("${xform.configurations.http-header-allowlist}") String httpHeaderAllowlistFilePath,
             @Value("${xform.configurations.mappings}") String mappingFilePath,
             @Value("${xform.configurations.operation-precondition-fields}") String operationPreconditionFieldFilePath,
             @Value("${xform.configurations.organizations}") String organizationFilePath,
@@ -58,6 +61,7 @@ public class FileRepositoryFactory implements RepositoryFactory {
             @Value("${xform.configurations.users}") String userFilePath) {
         this.accessControlFilePath = accessControlFilePath;
         this.groupRoleMappingFilePath = groupRoleMappingFilePath;
+        this.httpHeaderAllowlistFilePath = httpHeaderAllowlistFilePath;
         this.mappingFilePath = mappingFilePath;
         this.operationPreconditionFieldFilePath = operationPreconditionFieldFilePath;
         this.organizationFilePath = organizationFilePath;
@@ -84,6 +88,15 @@ public class FileRepositoryFactory implements RepositoryFactory {
             grmr.setFilePath(groupRoleMappingFilePath);
         }
         return grmr;
+    }
+
+    @Override
+    public XformRepository<HttpHeaderAllowlist> httpHeaderAllowlistRepository() {
+        if (hhar == null) {
+            hhar = new HttpHeaderAllowlistRepository();
+            hhar.setFilePath(httpHeaderAllowlistFilePath);
+        }
+        return hhar;
     }
 
     @Override
