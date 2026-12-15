@@ -76,7 +76,7 @@ public class Equals implements Precondition, Advisable, Transformable {
             String stateKey = this.dataPath.split("\\.")[1];
             return Objects.equals(this.comparisonValue, context.getState().get(stateKey));
         } else if (ContextField.isContextPath(this.dataPath)) {
-            return Objects.equals(this.comparisonValue, ContextField.resolve(this.dataPath, context));
+            return Objects.equals(this.comparisonValue, ContextField.readValue(this.dataPath, context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2Equals(this).evaluate(context);
         }

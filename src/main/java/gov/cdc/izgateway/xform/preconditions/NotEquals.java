@@ -47,7 +47,7 @@ public class NotEquals extends Equals implements Precondition {
             String stateKey = this.getDataPath().split("\\.")[1];
             return !Objects.equals(this.getComparisonValue(), context.getState().get(stateKey));
         } else if (ContextField.isContextPath(this.getDataPath())) {
-            return !Objects.equals(this.getComparisonValue(), ContextField.resolve(this.getDataPath(), context));
+            return !Objects.equals(this.getComparisonValue(), ContextField.readValue(this.getDataPath(), context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2NotEquals(this).evaluate(context);
         }

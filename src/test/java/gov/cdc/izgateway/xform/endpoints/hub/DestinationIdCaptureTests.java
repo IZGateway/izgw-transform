@@ -32,7 +32,7 @@ class DestinationIdCaptureTests {
         IZGXformContext context = hubController().createXformContext(UUID.randomUUID(), request("nv"));
 
         assertEquals("nv", context.getServiceContext().getDestinationId());
-        assertEquals("nv", ContextField.resolve("context.DestinationId", context.getServiceContext()));
+        assertEquals("nv", ContextField.readValue("context.DestinationId", context.getServiceContext()));
         assertEquals("FACILITY", context.getServiceContext().getFacilityId());
     }
 
@@ -41,7 +41,7 @@ class DestinationIdCaptureTests {
         IZGXformContext context = hubController().createXformContext(UUID.randomUUID(), request("tn"));
         context.getServiceContext().setCurrentDirection(DataFlowDirection.RESPONSE);
 
-        assertEquals("tn", ContextField.resolve("context.DestinationId", context.getServiceContext()));
+        assertEquals("tn", ContextField.readValue("context.DestinationId", context.getServiceContext()));
     }
 
     @Test

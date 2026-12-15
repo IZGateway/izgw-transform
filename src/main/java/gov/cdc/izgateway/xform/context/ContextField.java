@@ -1,6 +1,7 @@
 package gov.cdc.izgateway.xform.context;
 
 import gov.cdc.izgateway.xform.constants.XformConstants;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
  * the field may be written by operations; routing fields such as the destination ID are
  * read-only.
  */
+@Slf4j
 public enum ContextField {
     /** The SOAP FacilityID of the message. */
     FACILITY_ID(XformConstants.CONTEXT_FACILITY_ID_PATH, ServiceContext::getFacilityId, true),
@@ -81,17 +83,26 @@ public enum ContextField {
     }
 
     /**
-     * Reads the field addressed by a data path from a service context.
+     * Reads the field addressed by a data path for precondition evaluation.
+     * <p>
+     * An unsupported path reads as an absent value and logs a warning, rather than failing the message.
+     * Saving a pipeline or solution with such a path is already rejected, but a configuration stored
+     * before that check (in the file store or DynamoDB) can still contain one. Treating it as absent keeps
+     * the behavior such a path had before context paths were validated: {@code equals}, {@code exists} and
+     * {@code regex_match} are false, {@code not_equals} and {@code not_exists} are true.
      *
-     * @param dataPath the data path of a supported context field
+     * @param dataPath the data path, which must start with {@value XformConstants#CONTEXT_PATH_PREFIX}
      * @param context the service context
-     * @return the value of the field, or null if it is not set
-     * @throws IllegalArgumentException if the data path does not address a supported context field
+     * @return the value of the field, or null if it is not set or the path is not supported
      */
-    public static String resolve(String dataPath, ServiceContext context) {
-        return fromPath(dataPath)
-                .orElseThrow(() -> new IllegalArgumentException(unsupportedPathMessage(dataPath)))
-                .read(context);
+    public static String readValue(String dataPath, ServiceContext context) {
+        Optional<ContextField> field = fromPath(dataPath);
+        if (field.isEmpty()) {
+            log.warn("{}. The precondition treats it as an absent value; fix the stored configuration.",
+                    unsupportedPathMessage(dataPath));
+            return null;
+        }
+        return field.get().read(context);
     }
 
     /**

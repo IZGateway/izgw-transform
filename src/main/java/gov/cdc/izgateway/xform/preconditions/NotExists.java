@@ -44,7 +44,7 @@ public class NotExists extends Exists implements Precondition {
             String stateKey = this.getDataPath().split("\\.")[1];
             return !context.getState().containsKey(stateKey);
         } else if (ContextField.isContextPath(this.getDataPath())) {
-            return StringUtils.isEmpty(ContextField.resolve(this.getDataPath(), context));
+            return StringUtils.isEmpty(ContextField.readValue(this.getDataPath(), context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2NotExists(this).evaluate(context);
         }

@@ -12,7 +12,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -99,16 +98,23 @@ class ContextPathPreconditionTests {
         assertTrue(notEquals(FACILITY_PATH, "IZG").evaluate(context));
     }
 
+    /**
+     * A stored configuration can contain an unsupported context path (saving one is rejected, but older
+     * configurations in the file store or DynamoDB are not re-validated). It must not fail the message: it reads
+     * as an absent value, which gives the results such a path had before context paths were validated.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"context.DoesNotExist", "context.Pasword", "context.Username", "context.Password"})
-    void testUnsupportedContextPathIsRejectedAtRuntime(String dataPath) throws HL7Exception {
+    @ValueSource(strings = {"context.DoesNotExist", "context.Pasword", "context.Username", "context.Password",
+            "context.facilityId"})
+    void testUnsupportedContextPathReadsAsAbsentAtRuntime(String dataPath) throws HL7Exception {
         ServiceContext context = context(NV, DataFlowDirection.REQUEST);
+        context.setFacilityId("IZG");
 
-        assertThrows(IllegalArgumentException.class, () -> equals(dataPath, "x").evaluate(context));
-        assertThrows(IllegalArgumentException.class, () -> notEquals(dataPath, "x").evaluate(context));
-        assertThrows(IllegalArgumentException.class, () -> exists(dataPath).evaluate(context));
-        assertThrows(IllegalArgumentException.class, () -> notExists(dataPath).evaluate(context));
-        assertThrows(IllegalArgumentException.class, () -> regexMatch(dataPath, ".*").evaluate(context));
+        assertFalse(equals(dataPath, NV).evaluate(context));
+        assertTrue(notEquals(dataPath, NV).evaluate(context));
+        assertFalse(exists(dataPath).evaluate(context));
+        assertTrue(notExists(dataPath).evaluate(context));
+        assertFalse(regexMatch(dataPath, ".*").evaluate(context));
     }
 
     @Test

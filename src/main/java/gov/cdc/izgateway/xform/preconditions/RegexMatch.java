@@ -80,7 +80,8 @@ public class RegexMatch implements Precondition, Advisable, Transformable {
             Matcher matcher = getMatcher(StringUtils.defaultString(stateValue));
             return matcher.matches();
         } else if (ContextField.isContextPath(this.dataPath)) {
-            return getMatcher(ContextField.resolve(this.dataPath, context)).matches();
+            String contextValue = ContextField.readValue(this.dataPath, context);
+            return contextValue != null && getMatcher(contextValue).matches();
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2RegexMatch(this).evaluate(context);
         }

@@ -66,7 +66,7 @@ public class Exists implements Precondition, Advisable, Transformable {
             String stateKey = this.dataPath.split("\\.")[1];
             return context.getState().containsKey(stateKey);
         } else if (ContextField.isContextPath(this.dataPath)) {
-            return StringUtils.isNotEmpty(ContextField.resolve(this.dataPath, context));
+            return StringUtils.isNotEmpty(ContextField.readValue(this.dataPath, context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2Exists(this).evaluate(context);
         }

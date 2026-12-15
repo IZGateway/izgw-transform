@@ -10,7 +10,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ContextFieldTests {
@@ -57,22 +57,30 @@ class ContextFieldTests {
     }
 
     @Test
-    void testResolveReadsServiceContext() throws HL7Exception {
+    void testReadValueReadsServiceContext() throws HL7Exception {
         ServiceContext context = context("FACILITY");
         context.setDestinationId("nv");
 
-        assertEquals("FACILITY", ContextField.resolve("context.FacilityID", context));
-        assertEquals("nv", ContextField.resolve("context.DestinationId", context));
+        assertEquals("FACILITY", ContextField.readValue("context.FacilityID", context));
+        assertEquals("nv", ContextField.readValue("context.DestinationId", context));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"context.Password", "context.Username", "context.DoesNotExist", "context.facilityid"})
+    void testReadValueTreatsUnsupportedPathAsAbsent(String dataPath) throws HL7Exception {
+        ServiceContext context = context("FACILITY");
+        context.setDestinationId("nv");
+
+        assertNull(ContextField.readValue(dataPath, context));
     }
 
     @Test
-    void testResolveRejectsUnsupportedPath() throws HL7Exception {
-        ServiceContext context = context("FACILITY");
+    void testUnsupportedPathMessageListsSupportedPaths() {
+        String message = ContextField.unsupportedPathMessage("context.Password");
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> ContextField.resolve("context.Password", context));
-        assertTrue(ex.getMessage().contains("context.Password"));
-        assertTrue(ex.getMessage().contains("context.DestinationId"));
+        assertTrue(message.contains("context.Password"));
+        assertTrue(message.contains("context.FacilityID"));
+        assertTrue(message.contains("context.DestinationId"));
     }
 
     private static ServiceContext context(String facilityId) throws HL7Exception {

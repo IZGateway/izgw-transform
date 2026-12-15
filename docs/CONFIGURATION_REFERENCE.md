@@ -665,7 +665,7 @@ The supported `context.` paths are:
 
 All five precondition methods (`equals`, `not_equals`, `exists`, `not_exists`, `regex_match`) accept these paths, in both the request and the response direction. Matching is exact and case-sensitive, both for the path and for `equals`/`not_equals` comparisons, so use the destination ID as it is sent, or use `regex_match`. An absent or empty value does not satisfy `exists`.
 
-Any other `context.` path, including a typo or a credential such as `context.Password`, is rejected with a `400 Bad Request` when a Pipeline or Solution is created or updated. If one is already stored, evaluating it fails the message with an error instead of being treated as an HL7 path.
+Any other `context.` path, including a typo or a credential such as `context.Password`, is rejected with a `400 Bad Request` when a Pipeline or Solution is created or updated. A configuration stored before this check (in the file store or DynamoDB) is not re-validated. If it contains such a path, the path is not treated as an HL7 path: it reads as an absent value and a warning is logged, so `equals`, `exists` and `regex_match` are false and `not_equals` and `not_exists` are true. Fix the stored configuration when you see the warning.
 
 `context.DestinationId` lets one Pipeline serve several destinations. The pipeline selected for FHIR traffic is the same for every destination, so branch with preconditions instead:
 
