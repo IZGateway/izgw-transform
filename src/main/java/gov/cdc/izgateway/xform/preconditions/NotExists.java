@@ -1,10 +1,12 @@
 package gov.cdc.izgateway.xform.preconditions;
 
 import gov.cdc.izgateway.xform.annotations.CaptureXformAdvice;
+import gov.cdc.izgateway.xform.context.ContextField;
 import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import lombok.Getter;
 import lombok.Setter;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Precondition that passes when the data path has no value.
@@ -41,6 +43,8 @@ public class NotExists extends Exists implements Precondition {
         if (this.getDataPath().startsWith("state.")) {
             String stateKey = this.getDataPath().split("\\.")[1];
             return !context.getState().containsKey(stateKey);
+        } else if (ContextField.isContextPath(this.getDataPath())) {
+            return StringUtils.isEmpty(ContextField.resolve(this.getDataPath(), context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2NotExists(this).evaluate(context);
         }

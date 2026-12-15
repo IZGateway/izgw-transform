@@ -529,7 +529,7 @@ This configuration exists to provide a suggested list of _fields_ available to c
 
 Each entry will tell if the field is intended to be used for Preconditions, Operations, or both. The dataPath field contains the data intended to be inserted into a Precondition or Operation configuration.
 
-Please **note** that at this time there is no restriction that would prevent you from configuring an Operation or Precondition with a field not stored in the system. This configuration was initially added for a UI to use. This may change in the future, documentation will be updated to reflect.
+Please **note** that this list is not enforced: an Operation or Precondition can use a field that is not in it. This configuration was initially added for a UI to use. The one exception is the `context.` namespace: a Precondition `dataPath` that starts with `context.` must be one of the [supported context paths](#context-paths-in-preconditions).
 
 Examples:
 
@@ -647,6 +647,38 @@ The pipeline will execute two pipes, one for Solution with id 2a4b46c2-f8e6-4ba5
 Of note, the pipe specifies not only the Solution by id but also version. This is because Solutions as they evolve will receive a new version. Each pipe is therefore locked in by id and version so that updates to Solutions do not automatically affect Pipelines without testing.
 
 Also, you will see that the first pipe has a precondition. That pipe will only execute if the HL7v2 Message Type (MSH.9.1) is VXU. A pipe can have multiple Preconditions specified, in which case _all_ the Preconditions must evaluate to true.
+
+#### Context paths in preconditions
+
+A Precondition `dataPath` is one of:
+
+- an HL7v2 Terser path, such as `/MSH-9-1`
+- `state.<key>`, a value saved earlier in the pipeline by a `save_state` operation
+- `context.<field>`, a field of the SOAP request rather than of the HL7 message
+
+The supported `context.` paths are:
+
+| dataPath                | Value                                                        | Writable by operations |
+|-------------------------|--------------------------------------------------------------|------------------------|
+| `context.FacilityID`    | The SOAP `FacilityID` of the request                         | Planned (IGDD-3004)    |
+| `context.DestinationId` | The `DestinationId` from the SOAP HubHeader. For FHIR requests this is the `{destinationId}` in `/fhir/{destinationId}/...` | No (routing is never changed by a pipeline) |
+
+All five precondition methods (`equals`, `not_equals`, `exists`, `not_exists`, `regex_match`) accept these paths, in both the request and the response direction. Matching is exact and case-sensitive, both for the path and for `equals`/`not_equals` comparisons, so use the destination ID as it is sent, or use `regex_match`. An absent or empty value does not satisfy `exists`.
+
+Any other `context.` path, including a typo or a credential such as `context.Password`, is rejected with a `400 Bad Request` when a Pipeline or Solution is created or updated. If one is already stored, evaluating it fails the message with an error instead of being treated as an HL7 path.
+
+`context.DestinationId` lets one Pipeline serve several destinations. The pipeline selected for FHIR traffic is the same for every destination, so branch with preconditions instead:
+
+```json
+"preconditions": [
+  {
+    "method": "equals",
+    "id": "5f1c7a52-6a0e-4b8e-9d3b-0a7e2b1d9c41",
+    "dataPath": "context.DestinationId",
+    "comparisonValue": "nv"
+  }
+]
+```
 
 Example file: [pipelines.json](../testing/configuration/pipelines.json)
 

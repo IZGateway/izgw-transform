@@ -1,10 +1,12 @@
 package gov.cdc.izgateway.xform.preconditions;
 
 import gov.cdc.izgateway.xform.annotations.CaptureXformAdvice;
+import gov.cdc.izgateway.xform.context.ContextField;
 import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import gov.cdc.izgateway.xform.logging.advice.Advisable;
 import gov.cdc.izgateway.xform.logging.advice.Transformable;
+import gov.cdc.izgateway.xform.validation.ValidContextPath;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -25,6 +27,7 @@ public class RegexMatch implements Precondition, Advisable, Transformable {
     @NotNull(message = "required and cannot be empty")
     private UUID id;
     @NotNull(message = "required and cannot be empty")
+    @ValidContextPath
     private String dataPath;
     @NotNull(message = "required and cannot be empty")
     private String regex;
@@ -76,6 +79,8 @@ public class RegexMatch implements Precondition, Advisable, Transformable {
             String stateValue = context.getState().get(stateKey);
             Matcher matcher = getMatcher(StringUtils.defaultString(stateValue));
             return matcher.matches();
+        } else if (ContextField.isContextPath(this.dataPath)) {
+            return getMatcher(ContextField.resolve(this.dataPath, context)).matches();
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2RegexMatch(this).evaluate(context);
         }

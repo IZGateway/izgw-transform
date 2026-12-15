@@ -1,0 +1,116 @@
+package gov.cdc.izgateway.xform.context;
+
+import gov.cdc.izgateway.xform.constants.XformConstants;
+
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Registry of the message context fields that pipeline data paths can address with the
+ * {@value XformConstants#CONTEXT_PATH_PREFIX} prefix.
+ * <p>
+ * Only the fields listed here can be addressed. A field with no entry, such as the SOAP
+ * username or password, cannot be read by a pipeline. Each entry also declares whether
+ * the field may be written by operations; routing fields such as the destination ID are
+ * read-only.
+ */
+public enum ContextField {
+    /** The SOAP FacilityID of the message. */
+    FACILITY_ID(XformConstants.CONTEXT_FACILITY_ID_PATH, ServiceContext::getFacilityId, true),
+    /** The destination ID from the SOAP HubHeader. Read-only: a pipeline cannot change where a message goes. */
+    DESTINATION_ID(XformConstants.CONTEXT_DESTINATION_ID_PATH, ServiceContext::getDestinationId, false);
+
+    private final String path;
+    private final Function<ServiceContext, String> reader;
+    private final boolean writable;
+
+    ContextField(String path, Function<ServiceContext, String> reader, boolean writable) {
+        this.path = path;
+        this.reader = reader;
+        this.writable = writable;
+    }
+
+    /**
+     * Gets the data path that addresses this field.
+     *
+     * @return the data path, for example {@code context.DestinationId}
+     */
+    public String getPath() {
+        return path;
+    }
+
+    /**
+     * Tells whether operations may write this field.
+     *
+     * @return true if the field may be written, false if it is read-only
+     */
+    public boolean isWritable() {
+        return writable;
+    }
+
+    /**
+     * Reads the value of this field from a service context.
+     *
+     * @param context the service context
+     * @return the value of the field, or null if it is not set
+     */
+    public String read(ServiceContext context) {
+        return reader.apply(context);
+    }
+
+    /**
+     * Tells whether a data path is in the context namespace.
+     *
+     * @param dataPath the data path
+     * @return true if the data path starts with {@value XformConstants#CONTEXT_PATH_PREFIX}
+     */
+    public static boolean isContextPath(String dataPath) {
+        return dataPath != null && dataPath.startsWith(XformConstants.CONTEXT_PATH_PREFIX);
+    }
+
+    /**
+     * Finds the field addressed by a data path. The match is exact and case-sensitive.
+     *
+     * @param dataPath the data path
+     * @return the field, or empty if no supported field has this path
+     */
+    public static Optional<ContextField> fromPath(String dataPath) {
+        return Arrays.stream(values()).filter(f -> f.path.equals(dataPath)).findFirst();
+    }
+
+    /**
+     * Reads the field addressed by a data path from a service context.
+     *
+     * @param dataPath the data path of a supported context field
+     * @param context the service context
+     * @return the value of the field, or null if it is not set
+     * @throws IllegalArgumentException if the data path does not address a supported context field
+     */
+    public static String resolve(String dataPath, ServiceContext context) {
+        return fromPath(dataPath)
+                .orElseThrow(() -> new IllegalArgumentException(unsupportedPathMessage(dataPath)))
+                .read(context);
+    }
+
+    /**
+     * Builds the error message for a data path that does not address a supported context field.
+     *
+     * @param dataPath the data path
+     * @return the message, which lists the supported paths
+     */
+    public static String unsupportedPathMessage(String dataPath) {
+        return String.format("Unsupported context path '%s'. Supported context paths: %s",
+                dataPath, supportedPaths());
+    }
+
+    /**
+     * Lists the supported context data paths.
+     *
+     * @return the supported paths, separated by commas
+     */
+    public static String supportedPaths() {
+        return Arrays.stream(values()).map(ContextField::getPath).collect(Collectors.joining(", "));
+    }
+}

@@ -25,6 +25,8 @@ public class ServiceContext {
     private HashMap<String, String> state;
     /** The facility identifier of the message, compared by the facility preconditions. */
     public String facilityId;
+    /** The destination identifier from the SOAP HubHeader, or null if the request has none. */
+    private String destinationId;
 
     /**
      * Creates a context in the request direction and parses the raw message if the data type is HL7 v2.
