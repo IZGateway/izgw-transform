@@ -7,12 +7,44 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NotEqualsTests {
+
+    @Test
+    void testHeaderNonMatchingValue() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1")));
+
+        NotEquals neq = new NotEquals();
+        neq.setId(UUID.randomUUID());
+        neq.setDataPath("header.X-Test-Header");
+        neq.setComparisonValue("other-value");
+
+        assertTrue(
+                neq.evaluate(context)
+        );
+    }
+
+    @Test
+    void testHeaderMatchingValue() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1")));
+
+        NotEquals neq = new NotEquals();
+        neq.setId(UUID.randomUUID());
+        neq.setDataPath("header.X-Test-Header");
+        neq.setComparisonValue("value1");
+
+        assertFalse(
+                neq.evaluate(context)
+        );
+    }
 
     @ParameterizedTest
     @CsvSource({

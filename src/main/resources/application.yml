@@ -18,6 +18,7 @@ xform:
     operation-precondition-fields: ${XFORM_CONFIGURATIONS_OPERATION_PRECONDITION_FIELDS:${XFORM_CONFIGURATIONS_DIRECTORY:testing/configuration}/operation-precondition-fields.json}
     users: ${XFORM_CONFIGURATIONS_USERS:${XFORM_CONFIGURATIONS_DIRECTORY:testing/configuration}/users.json}
     group-role-mapping: ${XFORM_CONFIGURATIONS_GROUP_ROLE_MAPPING:${XFORM_CONFIGURATIONS_DIRECTORY:testing/configuration}/group-role-mapping.json}
+    http-header-allowlist: ${XFORM_CONFIGURATIONS_HTTP_HEADER_ALLOWLIST:${XFORM_CONFIGURATIONS_DIRECTORY:testing/configuration}/http-header-allowlist.json}
 jwt:
   provider: ${XFORM_JWT_PROVIDER:shared-secret}
   shared-secret: ${XFORM_JWT_SECRET:}

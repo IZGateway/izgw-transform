@@ -26,6 +26,7 @@ public class MigrationConfiguration {
     private String operationPreconditionFields;
     private String users;
     private String groupRoleMapping;
+    private String httpHeaderAllowlist;
 
     /**
      * Creates the configuration.
@@ -48,7 +49,8 @@ public class MigrationConfiguration {
                 Mapping.class, mappings,
                 OperationPreconditionField.class, operationPreconditionFields,
                 Solution.class, solutions,
-                User.class, users
+                User.class, users,
+                HttpHeaderAllowlist.class, httpHeaderAllowlist
         );
     }
 }

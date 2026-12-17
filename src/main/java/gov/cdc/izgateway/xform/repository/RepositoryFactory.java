@@ -18,6 +18,7 @@ public interface RepositoryFactory {
      * @return the repository
      */
     XformRepository<GroupRoleMapping> groupRoleMappingRepository();
+    XformRepository<HttpHeaderAllowlist> httpHeaderAllowlistRepository();
     /**
      * Returns the repository for mapping entities.
      *

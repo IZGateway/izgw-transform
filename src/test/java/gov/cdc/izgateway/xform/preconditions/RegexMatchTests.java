@@ -3,14 +3,29 @@ package gov.cdc.izgateway.xform.preconditions;
 import ca.uhn.hl7v2.HL7Exception;
 import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RegexMatchTests {
+
+    @Test
+    void testHeaderRegex() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("abc123")));
+
+        RegexMatch regexMatch = new RegexMatch(UUID.randomUUID(), "header.X-Test-Header", "^[a-z]+[0-9]+$");
+
+        assertTrue(
+                regexMatch.evaluate(context)
+        );
+    }
 
     @ParameterizedTest
     @CsvSource(delimiterString = "~",

@@ -8,6 +8,9 @@ import gov.cdc.izgateway.xform.util.Hl7Utils;
 import lombok.Data;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -25,6 +28,10 @@ public class ServiceContext {
     private HashMap<String, String> state;
     /** The facility identifier of the message, compared by the facility preconditions. */
     public String facilityId;
+    /** Inbound HTTP headers from the original caller request, keyed case-insensitively; multi-value headers are comma-joined. */
+    private Map<String, String> requestHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    /** Headers to be written on the HTTP response to the caller, keyed case-insensitively. */
+    private Map<String, String> responseHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     /**
      * Creates a context in the request direction and parses the raw message if the data type is HL7 v2.
@@ -53,10 +60,33 @@ public class ServiceContext {
     }
 
     /**
-     * Gets the message for the current direction.
-     *
-     * @return the request message in the request direction, otherwise the response message
+     * Populate {@link #requestHeaders} from the raw HTTP headers of the caller's request.
+     * A repeated header's values are joined with a comma per the allowlist spec.
      */
+    public void populateRequestHeaders(Map<String, List<String>> httpHeaders) {
+        this.requestHeaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (httpHeaders == null) {
+            return;
+        }
+        for (Map.Entry<String, List<String>> entry : httpHeaders.entrySet()) {
+            if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                this.requestHeaders.put(entry.getKey(), String.join(",", entry.getValue()));
+            }
+        }
+    }
+
+    public String getRequestHeader(String headerName) {
+        return requestHeaders.get(headerName);
+    }
+
+    public void setResponseHeader(String headerName, String value) {
+        responseHeaders.put(headerName, value);
+    }
+
+    public String getResponseHeader(String headerName) {
+        return responseHeaders.get(headerName);
+    }
+
     public Message getCurrentMessage() {
         // TODO - need to generalize "message" here so it can be HL7 or FHIR or whatever
         if (this.currentDirection == DataFlowDirection.REQUEST) {

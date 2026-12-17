@@ -7,12 +7,37 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NotExistsTests {
+
+    @Test
+    void headerTestWhereNotExists() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        NotExists ne = new NotExists();
+        ne.setId(UUID.randomUUID());
+        ne.setDataPath("header.X-Test-Header");
+        assertTrue(
+                ne.evaluate(context)
+        );
+    }
+
+    @Test
+    void headerTestWhereExists() throws HL7Exception {
+        ServiceContext context = new ServiceContext(UUID.randomUUID(),"","", DataType.HL7V2, "", TestMessage1());
+        context.populateRequestHeaders(Map.of("X-Test-Header", List.of("value1")));
+        NotExists ne = new NotExists();
+        ne.setId(UUID.randomUUID());
+        ne.setDataPath("header.X-Test-Header");
+        assertFalse(
+                ne.evaluate(context)
+        );
+    }
 
     @ParameterizedTest
     @CsvSource({

@@ -48,6 +48,9 @@ public class NotEquals extends Equals implements Precondition {
             return !Objects.equals(this.getComparisonValue(), context.getState().get(stateKey));
         } else if (getDataPath().equals(XformConstants.CONTEXT_FACILITY_ID_PATH)) {
             return !context.getFacilityId().equals(getComparisonValue());
+        } else if (this.getDataPath().startsWith(XformConstants.HEADER_PATH_PREFIX)) {
+            String headerName = this.getDataPath().substring(XformConstants.HEADER_PATH_PREFIX.length());
+            return !Objects.equals(this.getComparisonValue(), context.getRequestHeader(headerName));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2NotEquals(this).evaluate(context);
         }
