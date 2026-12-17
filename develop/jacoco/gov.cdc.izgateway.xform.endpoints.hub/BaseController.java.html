@@ -140,10 +140,13 @@ public abstract class BaseController extends SoapControllerBase {
      * @throws Fault if the service context cannot be created
      */
     protected IZGXformContext createXformContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) throws Fault {
-<span class="nc" id="L143">        ServiceContext serviceContext = createServiceContext(organization, submitSingleMessage);</span>
-<span class="nc" id="L144">        serviceContext.setCurrentDirection(DataFlowDirection.REQUEST);</span>
+<span class="fc" id="L143">        ServiceContext serviceContext = createServiceContext(organization, submitSingleMessage);</span>
+<span class="fc" id="L144">        serviceContext.setCurrentDirection(DataFlowDirection.REQUEST);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if (submitSingleMessage.getHubHeader() != null) {</span>
+<span class="fc" id="L146">            serviceContext.setDestinationId(submitSingleMessage.getHubHeader().getDestinationId());</span>
+        }
 
-<span class="nc" id="L146">        return new IZGXformContext(serviceContext, submitSingleMessage);</span>
+<span class="fc" id="L149">        return new IZGXformContext(serviceContext, submitSingleMessage);</span>
     }
 
     /**
@@ -159,6 +162,6 @@ public abstract class BaseController extends SoapControllerBase {
     @Override
     protected void checkCredentials(HasCredentials s) throws SecurityFault {
         // This is not used for Xform Service yet
-<span class="nc" id="L162">    }</span>
+<span class="nc" id="L165">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
