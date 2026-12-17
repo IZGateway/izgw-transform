@@ -150,28 +150,25 @@
 <a class="jxr_linenumber" name="L142" href="#L142">142</a>     <strong class="jxr_keyword">protected</strong> <a name="IZGXformContext" href="../../../../../../gov/cdc/izgateway/xform/context/IZGXformContext.html#IZGXformContext">IZGXformContext</a> createXformContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) <strong class="jxr_keyword">throws</strong> Fault {
 <a class="jxr_linenumber" name="L143" href="#L143">143</a>         <a name="ServiceContext" href="../../../../../../gov/cdc/izgateway/xform/context/ServiceContext.html#ServiceContext">ServiceContext</a> serviceContext = createServiceContext(organization, submitSingleMessage);
 <a class="jxr_linenumber" name="L144" href="#L144">144</a>         serviceContext.setCurrentDirection(DataFlowDirection.REQUEST);
-<a class="jxr_linenumber" name="L145" href="#L145">145</a>         <strong class="jxr_keyword">if</strong> (submitSingleMessage.getHubHeader() != <strong class="jxr_keyword">null</strong>) {
-<a class="jxr_linenumber" name="L146" href="#L146">146</a>             serviceContext.setDestinationId(submitSingleMessage.getHubHeader().getDestinationId());
-<a class="jxr_linenumber" name="L147" href="#L147">147</a>         }
+<a class="jxr_linenumber" name="L145" href="#L145">145</a> 
+<a class="jxr_linenumber" name="L146" href="#L146">146</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="IZGXformContext" href="../../../../../../gov/cdc/izgateway/xform/context/IZGXformContext.html#IZGXformContext">IZGXformContext</a>(serviceContext, submitSingleMessage);
+<a class="jxr_linenumber" name="L147" href="#L147">147</a>     }
 <a class="jxr_linenumber" name="L148" href="#L148">148</a> 
-<a class="jxr_linenumber" name="L149" href="#L149">149</a>         <strong class="jxr_keyword">return</strong> <strong class="jxr_keyword">new</strong> <a name="IZGXformContext" href="../../../../../../gov/cdc/izgateway/xform/context/IZGXformContext.html#IZGXformContext">IZGXformContext</a>(serviceContext, submitSingleMessage);
-<a class="jxr_linenumber" name="L150" href="#L150">150</a>     }
-<a class="jxr_linenumber" name="L151" href="#L151">151</a> 
-<a class="jxr_linenumber" name="L152" href="#L152">152</a>     <em class="jxr_javadoccomment">/**</em>
-<a class="jxr_linenumber" name="L153" href="#L153">153</a> <em class="jxr_javadoccomment">     * Creates the service context for a request.</em>
-<a class="jxr_linenumber" name="L154" href="#L154">154</a> <em class="jxr_javadoccomment">     *</em>
-<a class="jxr_linenumber" name="L155" href="#L155">155</a> <em class="jxr_javadoccomment">     * @param organization the organization identifier</em>
-<a class="jxr_linenumber" name="L156" href="#L156">156</a> <em class="jxr_javadoccomment">     * @param submitSingleMessage the inbound request</em>
-<a class="jxr_linenumber" name="L157" href="#L157">157</a> <em class="jxr_javadoccomment">     * @return the service context</em>
-<a class="jxr_linenumber" name="L158" href="#L158">158</a> <em class="jxr_javadoccomment">     * @throws Fault if the service context cannot be created</em>
-<a class="jxr_linenumber" name="L159" href="#L159">159</a> <em class="jxr_javadoccomment">     */</em>
-<a class="jxr_linenumber" name="L160" href="#L160">160</a>     <strong class="jxr_keyword">abstract</strong> <strong class="jxr_keyword">protected</strong> <a name="ServiceContext" href="../../../../../../gov/cdc/izgateway/xform/context/ServiceContext.html#ServiceContext">ServiceContext</a> createServiceContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) <strong class="jxr_keyword">throws</strong> Fault;
-<a class="jxr_linenumber" name="L161" href="#L161">161</a> 
-<a class="jxr_linenumber" name="L162" href="#L162">162</a>     @Override
-<a class="jxr_linenumber" name="L163" href="#L163">163</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">void</strong> checkCredentials(HasCredentials s) <strong class="jxr_keyword">throws</strong> SecurityFault {
-<a class="jxr_linenumber" name="L164" href="#L164">164</a>         <em class="jxr_comment">// This is not used for Xform Service yet</em>
-<a class="jxr_linenumber" name="L165" href="#L165">165</a>     }
-<a class="jxr_linenumber" name="L166" href="#L166">166</a> }
+<a class="jxr_linenumber" name="L149" href="#L149">149</a>     <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L150" href="#L150">150</a> <em class="jxr_javadoccomment">     * Creates the service context for a request.</em>
+<a class="jxr_linenumber" name="L151" href="#L151">151</a> <em class="jxr_javadoccomment">     *</em>
+<a class="jxr_linenumber" name="L152" href="#L152">152</a> <em class="jxr_javadoccomment">     * @param organization the organization identifier</em>
+<a class="jxr_linenumber" name="L153" href="#L153">153</a> <em class="jxr_javadoccomment">     * @param submitSingleMessage the inbound request</em>
+<a class="jxr_linenumber" name="L154" href="#L154">154</a> <em class="jxr_javadoccomment">     * @return the service context</em>
+<a class="jxr_linenumber" name="L155" href="#L155">155</a> <em class="jxr_javadoccomment">     * @throws Fault if the service context cannot be created</em>
+<a class="jxr_linenumber" name="L156" href="#L156">156</a> <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L157" href="#L157">157</a>     <strong class="jxr_keyword">abstract</strong> <strong class="jxr_keyword">protected</strong> <a name="ServiceContext" href="../../../../../../gov/cdc/izgateway/xform/context/ServiceContext.html#ServiceContext">ServiceContext</a> createServiceContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) <strong class="jxr_keyword">throws</strong> Fault;
+<a class="jxr_linenumber" name="L158" href="#L158">158</a> 
+<a class="jxr_linenumber" name="L159" href="#L159">159</a>     @Override
+<a class="jxr_linenumber" name="L160" href="#L160">160</a>     <strong class="jxr_keyword">protected</strong> <strong class="jxr_keyword">void</strong> checkCredentials(HasCredentials s) <strong class="jxr_keyword">throws</strong> SecurityFault {
+<a class="jxr_linenumber" name="L161" href="#L161">161</a>         <em class="jxr_comment">// This is not used for Xform Service yet</em>
+<a class="jxr_linenumber" name="L162" href="#L162">162</a>     }
+<a class="jxr_linenumber" name="L163" href="#L163">163</a> }
 </pre>
 <hr/>
 <div id="footer">© 2026</div>

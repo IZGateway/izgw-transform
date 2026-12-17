@@ -94,12 +94,12 @@ public class IISController extends BaseController {
 
     protected ServiceContext createServiceContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) throws Fault {
         try {
-<span class="fc" id="L97">            return new ServiceContext(organization,</span>
+<span class="nc" id="L97">            return new ServiceContext(organization,</span>
                     EndpointUris.IZGTS_IISService,
                     EndpointUris.IIS_IISService,
                     DataType.HL7V2,
-<span class="fc" id="L101">                    submitSingleMessage.getFacilityID(),</span>
-<span class="fc" id="L102">                    submitSingleMessage.getHl7Message());</span>
+<span class="nc" id="L101">                    submitSingleMessage.getFacilityID(),</span>
+<span class="nc" id="L102">                    submitSingleMessage.getHl7Message());</span>
 <span class="nc" id="L103">        } catch (HL7Exception e) {</span>
 <span class="nc" id="L104">            throw new HubControllerFault(e);</span>
         }

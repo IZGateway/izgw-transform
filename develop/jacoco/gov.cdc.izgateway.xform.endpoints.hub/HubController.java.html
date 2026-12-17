@@ -178,12 +178,12 @@ public class HubController extends BaseController /*SoapControllerBase*/ {
 
 	protected ServiceContext createServiceContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) throws Fault {
         try {
-<span class="fc" id="L181">            return new ServiceContext(organization,</span>
+<span class="nc" id="L181">            return new ServiceContext(organization,</span>
                     EndpointUris.IZGTS_IISHubService,
                     EndpointUris.IZGHUB_IISHubService,
                     DataType.HL7V2,
-<span class="fc" id="L185">                    submitSingleMessage.getFacilityID(),</span>
-<span class="fc" id="L186">                    submitSingleMessage.getHl7Message());</span>
+<span class="nc" id="L185">                    submitSingleMessage.getFacilityID(),</span>
+<span class="nc" id="L186">                    submitSingleMessage.getHl7Message());</span>
 <span class="nc" id="L187">        } catch (HL7Exception e) {</span>
 <span class="nc" id="L188">            throw new HubControllerFault(e);</span>
         }
