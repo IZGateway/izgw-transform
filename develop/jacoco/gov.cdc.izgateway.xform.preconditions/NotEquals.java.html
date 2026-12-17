@@ -5,7 +5,7 @@ import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import lombok.Getter;
 import lombok.Setter;
-import gov.cdc.izgateway.xform.constants.XformConstants;
+import gov.cdc.izgateway.xform.context.ContextField;
 
 import java.util.Objects;
 
@@ -46,8 +46,8 @@ public class NotEquals extends Equals implements Precondition {
 <span class="fc bfc" id="L46" title="All 2 branches covered.">        if (this.getDataPath().startsWith(&quot;state.&quot;)) {</span>
 <span class="fc" id="L47">            String stateKey = this.getDataPath().split(&quot;\\.&quot;)[1];</span>
 <span class="fc bfc" id="L48" title="All 2 branches covered.">            return !Objects.equals(this.getComparisonValue(), context.getState().get(stateKey));</span>
-<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        } else if (getDataPath().equals(XformConstants.CONTEXT_FACILITY_ID_PATH)) {</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">            return !context.getFacilityId().equals(getComparisonValue());</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        } else if (ContextField.isContextPath(this.getDataPath())) {</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            return !Objects.equals(this.getComparisonValue(), ContextField.readValue(this.getDataPath(), context));</span>
 <span class="nc bnc" id="L51" title="All 2 branches missed.">        } else if (context.getDataType().equals(DataType.HL7V2)) {</span>
 <span class="nc" id="L52">            return new Hl7v2NotEquals(this).evaluate(context);</span>
         }

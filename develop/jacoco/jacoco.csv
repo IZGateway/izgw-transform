@@ -12,8 +12,8 @@ xform,gov.cdc.izgateway.xform.repository.dynamodb,GroupRoleMappingRepository,8,0
 xform,gov.cdc.izgateway.xform.repository.dynamodb,UserRepository,8,0,0,0,2,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.repository.file,AccessControlRepository,5,7,0,0,1,4,1,2,1,2
 xform,gov.cdc.izgateway.xform.repository.file,OrganizationRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
-xform,gov.cdc.izgateway.xform.repository.file,MappingRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.repository.file,OperationPreconditionFieldRepository,5,7,0,0,1,4,1,2,1,2
+xform,gov.cdc.izgateway.xform.repository.file,MappingRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.repository.file,UserRepository,0,12,0,0,0,5,0,3,0,3
 xform,gov.cdc.izgateway.xform.repository.file,PipelineRepository,5,7,0,0,1,4,1,2,1,2
 xform,gov.cdc.izgateway.xform.repository.file,FileRepositoryFactory,2,157,8,8,1,43,9,9,1,9
@@ -22,8 +22,8 @@ xform,gov.cdc.izgateway.xform.repository.file,PipelineRepository.new TypeReferen
 xform,gov.cdc.izgateway.xform.repository.file,SolutionRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.repository.file,GenericFileRepository,99,31,0,2,19,8,8,3,8,2
 xform,gov.cdc.izgateway.xform.repository.file,AccessControlRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
-xform,gov.cdc.izgateway.xform.repository.file,OrganizationRepository,5,7,0,0,1,4,1,2,1,2
 xform,gov.cdc.izgateway.xform.repository.file,MappingRepository,5,7,0,0,1,4,1,2,1,2
+xform,gov.cdc.izgateway.xform.repository.file,OrganizationRepository,5,7,0,0,1,4,1,2,1,2
 xform,gov.cdc.izgateway.xform.repository.file,OperationPreconditionFieldRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.repository.file,UserRepository.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 xform,gov.cdc.izgateway.xform.repository.file,GroupRoleMappingRepository.new TypeReference() {...},3,0,0,0,1,0,1,0,1,0
@@ -69,21 +69,21 @@ xform,gov.cdc.izgateway.xform.camel.producers.hub,IZGHubProducer,68,8,0,0,17,3,2
 xform,gov.cdc.izgateway.xform.camel.producers.hub,IZGHubComponent,0,12,0,0,0,4,0,2,0,2
 xform,gov.cdc.izgateway.xform.camel.producers.hub,IZGHubEndpoint,2,12,0,0,1,4,1,3,1,3
 xform,gov.cdc.izgateway.xform.camel.producers,ProducerBase,50,8,2,0,16,3,3,2,2,2
-xform,gov.cdc.izgateway.xform.preconditions,Exists,34,38,4,2,11,11,6,4,3,4
-xform,gov.cdc.izgateway.xform.preconditions,Equals,56,50,4,4,14,13,6,5,3,4
-xform,gov.cdc.izgateway.xform.preconditions,RegexMatch,38,81,2,4,10,21,5,6,3,5
+xform,gov.cdc.izgateway.xform.preconditions,Exists,34,48,4,4,11,13,6,5,3,4
+xform,gov.cdc.izgateway.xform.preconditions,Equals,56,51,4,4,14,13,6,5,3,4
+xform,gov.cdc.izgateway.xform.preconditions,RegexMatch,35,110,2,8,8,29,4,9,2,6
 xform,gov.cdc.izgateway.xform.preconditions,Hl7v2NotEquals,4,19,0,2,2,3,1,3,1,2
 xform,gov.cdc.izgateway.xform.preconditions,Hl7v2Equals,6,36,1,3,3,13,2,4,1,3
-xform,gov.cdc.izgateway.xform.preconditions,NotExists,12,45,3,5,4,11,3,5,0,4
-xform,gov.cdc.izgateway.xform.preconditions,NotEquals,39,49,4,8,9,9,4,6,1,3
+xform,gov.cdc.izgateway.xform.preconditions,NotExists,12,55,3,7,4,13,3,6,0,4
+xform,gov.cdc.izgateway.xform.preconditions,NotEquals,39,50,4,8,9,9,4,6,1,3
 xform,gov.cdc.izgateway.xform.preconditions,Hl7v2NotExists,0,20,0,2,0,6,0,4,0,3
 xform,gov.cdc.izgateway.xform.preconditions,Hl7v2Exists,4,34,0,2,2,12,1,5,1,4
 xform,gov.cdc.izgateway.xform.preconditions,Hl7v2RegexMatch,7,29,2,2,4,10,2,2,0,2
 xform,gov.cdc.izgateway.xform.endpoints.hub,HubControllerFault,40,0,0,0,8,0,5,0,5,0
 xform,gov.cdc.izgateway.xform.endpoints.hub,HubMessageSender,0,12,0,0,0,3,0,1,0,1
-xform,gov.cdc.izgateway.xform.endpoints.hub,HubController,268,26,26,0,67,5,21,2,8,2
-xform,gov.cdc.izgateway.xform.endpoints.hub,BaseController,149,20,16,0,33,6,13,2,5,2
-xform,gov.cdc.izgateway.xform.endpoints.hub,IISController,30,23,0,0,8,4,4,2,4,2
+xform,gov.cdc.izgateway.xform.endpoints.hub,HubController,256,38,26,0,64,8,20,3,7,3
+xform,gov.cdc.izgateway.xform.endpoints.hub,BaseController,135,42,17,1,30,11,13,3,4,3
+xform,gov.cdc.izgateway.xform.endpoints.hub,IISController,18,35,0,0,5,7,3,3,3,3
 xform,gov.cdc.izgateway.xform.api,UserApiController,66,14,2,0,13,5,5,2,4,2
 xform,gov.cdc.izgateway.xform.api,OrganizationApiController,75,14,2,0,15,5,6,2,5,2
 xform,gov.cdc.izgateway.xform.api,OperationApiController,17,14,0,0,4,5,1,2,1,2
@@ -116,8 +116,9 @@ xform,gov.cdc.izgateway.xform.repository.dynamodb.migration,GenericEntityMigrato
 xform,gov.cdc.izgateway.xform.repository.dynamodb.migration,GenericEntityMigrator.GenericFileRepositoryImpl,14,0,0,0,5,0,2,0,2,0
 xform,gov.cdc.izgateway.xform.repository.dynamodb.migration,GenericEntityMigrator.GenericFileRepositoryImpl.new TypeReference() {...},13,0,0,0,3,0,2,0,2,0
 xform,gov.cdc.izgateway.xform.repository.dynamodb.migration,DataMigrationRunner,78,0,6,0,27,0,6,0,3,0
+xform,gov.cdc.izgateway.xform.context,ContextField,0,126,0,8,0,28,0,17,0,13
 xform,gov.cdc.izgateway.xform.context,ServiceContext,10,50,5,3,3,16,4,3,0,3
-xform,gov.cdc.izgateway.xform.context,IZGXformContext,38,0,4,0,12,0,6,0,4,0
+xform,gov.cdc.izgateway.xform.context,IZGXformContext,26,12,4,0,7,5,5,1,3,1
 xform,gov.cdc.izgateway.soap.message,XformHeader,42,20,0,0,7,5,6,2,6,2
 xform,gov.cdc.izgateway.soap.message,SoapMessage,392,83,85,0,88,7,62,2,13,2
 xform,gov.cdc.izgateway.xform.solutions,Solution,129,0,8,0,25,0,9,0,5,0
@@ -149,11 +150,11 @@ xform,gov.cdc.izgateway.xform,Application.new UserDetailsService() {...},0,11,0,
 xform,gov.cdc.izgateway.xform,Application,184,119,6,2,54,24,12,8,8,8
 xform,gov.cdc.izgateway.xform,XformApplicationController,20,11,2,0,6,4,4,2,3,2
 xform,gov.cdc.izgateway.xform.model,GroupRoleMapping,42,0,2,0,10,0,3,0,2,0
-xform,gov.cdc.izgateway.xform.model,Solution,98,0,8,0,31,0,12,0,8,0
 xform,gov.cdc.izgateway.xform.model,Code,10,19,4,4,2,4,4,1,0,1
+xform,gov.cdc.izgateway.xform.model,Solution,98,0,8,0,31,0,12,0,8,0
 xform,gov.cdc.izgateway.xform.model,AccessControl,3,0,0,0,2,0,1,0,1,0
-xform,gov.cdc.izgateway.xform.model,User,0,9,0,0,0,5,0,2,0,2
 xform,gov.cdc.izgateway.xform.model,SolutionOperation,0,3,0,0,0,2,0,1,0,1
+xform,gov.cdc.izgateway.xform.model,User,0,9,0,0,0,5,0,2,0,2
 xform,gov.cdc.izgateway.xform.model,Organization,6,0,0,0,3,0,2,0,2,0
 xform,gov.cdc.izgateway.xform.model,PreconditionField,3,0,0,0,2,0,1,0,1,0
 xform,gov.cdc.izgateway.xform.model,OperationInfoProperty,3,0,0,0,2,0,1,0,1,0
@@ -184,4 +185,5 @@ xform,gov.cdc.izgateway.xform.validation,OrganizationsValidator,34,0,8,0,10,0,6,
 xform,gov.cdc.izgateway.xform.validation,OrganizationValidationService,49,0,6,0,16,0,6,0,3,0
 xform,gov.cdc.izgateway.xform.validation,OrganizationValidator,12,0,0,0,4,0,2,0,2,0
 xform,gov.cdc.izgateway.xform.validation,SolutionValidator,45,0,8,0,13,0,6,0,2,0
+xform,gov.cdc.izgateway.xform.validation,ContextPathValidator,0,39,0,4,0,9,0,5,0,3
 xform,gov.cdc.izgateway.soap.net,SoapMessageWriter,774,0,82,0,180,0,67,0,26,0
