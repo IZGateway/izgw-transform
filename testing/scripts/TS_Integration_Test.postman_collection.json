@@ -13947,6 +13947,189 @@
                             }
                           },
                           "response": []
+                        },
+                        {
+                          "name": "Context path - unsupported dataPath rejected",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [
+                                  "pm.collectionVariables.set(\"currentName\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentId\", pm.variables.replaceIn(\"{{$randomUUID}}\"));",
+                                  "pm.collectionVariables.set(\"currentDescription\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentVersion\", pm.variables.replaceIn(\"{{$randomPrice}}\"));",
+                                  "pm.collectionVariables.set(\"currentActive\", pm.variables.replaceIn(\"{{$randomBoolean}}\"));"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"Returns Bad Request\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(400);",
+                                  "});",
+                                  "",
+                                  "let response = pm.response.json();",
+                                  "",
+                                  "// IGDD-3003: a context.* dataPath must be a supported context field; credentials are never addressable",
+                                  "pm.test(\"Error Message Check\", function() {",
+                                  "    pm.expect(response.message).contains(\"requestOperations[0].preconditions[0].dataPath: Unsupported context path 'context.Password'\");",
+                                  "    pm.expect(response.message).contains(\"responseOperations[0].preconditions[0].dataPath: Unsupported context path 'context.DoesNotExist'\");",
+                                  "    pm.expect(response.message).contains(\"context.DestinationId\");",
+                                  "});",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "POST",
+                            "header": [],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n    \"id\": \"{{currentId}}\",\n    \"solutionName\": \"{{currentName}}\",\n    \"description\": \"{{currentDescription}}\",\n    \"version\": \"{{currentVersion}}\",\n    \"active\": {{currentActive}},\n    \"requestOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"equals\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.Password\",\n                    \"comparisonValue\": \"{{$randomCompanyName}}\"\n                }\n            ]\n        }\n    ],\n    \"responseOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"exists\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.DoesNotExist\"\n                }\n            ]\n        }\n    ]\n}",
+                              "options": {
+                                "raw": {
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{protocol}}://{{host}}:{{port}}/api/v1/solutions",
+                              "protocol": "{{protocol}}",
+                              "host": [
+                                "{{host}}"
+                              ],
+                              "port": "{{port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions"
+                              ]
+                            }
+                          },
+                          "response": []
+                        },
+                        {
+                          "name": "Context path - supported dataPaths accepted",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [
+                                  "pm.collectionVariables.set(\"currentName\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentId\", pm.variables.replaceIn(\"{{$randomUUID}}\"));",
+                                  "pm.collectionVariables.set(\"currentDescription\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentVersion\", pm.variables.replaceIn(\"{{$randomPrice}}\"));",
+                                  "pm.collectionVariables.set(\"currentActive\", pm.variables.replaceIn(\"{{$randomBoolean}}\"));"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"returns success code\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(200);",
+                                  "});",
+                                  "",
+                                  "let response = pm.response.json();",
+                                  "pm.collectionVariables.set(\"contextPathSolutionId\", response.id);",
+                                  "",
+                                  "// IGDD-3003: supported context paths are accepted and stored unchanged",
+                                  "pm.test(\"context preconditions are saved\", function() {",
+                                  "    pm.expect(response.requestOperations[0].preconditions[0].dataPath).to.equal(\"context.DestinationId\");",
+                                  "    pm.expect(response.responseOperations[0].preconditions[0].dataPath).to.equal(\"context.FacilityID\");",
+                                  "});",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "POST",
+                            "header": [],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n    \"id\": \"{{currentId}}\",\n    \"solutionName\": \"{{currentName}}\",\n    \"description\": \"{{currentDescription}}\",\n    \"version\": \"{{currentVersion}}\",\n    \"active\": {{currentActive}},\n    \"requestOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"equals\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.DestinationId\",\n                    \"comparisonValue\": \"dev\"\n                }\n            ]\n        }\n    ],\n    \"responseOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"regex_match\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.FacilityID\",\n                    \"regex\": \".*\"\n                }\n            ]\n        }\n    ]\n}",
+                              "options": {
+                                "raw": {
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{protocol}}://{{host}}:{{port}}/api/v1/solutions",
+                              "protocol": "{{protocol}}",
+                              "host": [
+                                "{{host}}"
+                              ],
+                              "port": "{{port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions"
+                              ]
+                            }
+                          },
+                          "response": []
+                        },
+                        {
+                          "name": "Context path - delete test solution",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"returns 204 NO CONTENT code\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(204);",
+                                  "});",
+                                  "",
+                                  "pm.collectionVariables.unset(\"contextPathSolutionId\");",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "DELETE",
+                            "header": [],
+                            "url": {
+                              "raw": "{{protocol}}://{{host}}:{{port}}/api/v1/solutions/{{contextPathSolutionId}}",
+                              "protocol": "{{protocol}}",
+                              "host": [
+                                "{{host}}"
+                              ],
+                              "port": "{{port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions",
+                                "{{contextPathSolutionId}}"
+                              ]
+                            }
+                          },
+                          "response": []
                         }
                       ]
                     },
@@ -30332,6 +30515,189 @@
                                 "api",
                                 "v1",
                                 "solutions"
+                              ]
+                            }
+                          },
+                          "response": []
+                        },
+                        {
+                          "name": "Context path - unsupported dataPath rejected w/ JWT",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [
+                                  "pm.collectionVariables.set(\"currentName\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentId\", pm.variables.replaceIn(\"{{$randomUUID}}\"));",
+                                  "pm.collectionVariables.set(\"currentDescription\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentVersion\", pm.variables.replaceIn(\"{{$randomPrice}}\"));",
+                                  "pm.collectionVariables.set(\"currentActive\", pm.variables.replaceIn(\"{{$randomBoolean}}\"));"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"Returns Bad Request\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(400);",
+                                  "});",
+                                  "",
+                                  "let response = pm.response.json();",
+                                  "",
+                                  "// IGDD-3003: a context.* dataPath must be a supported context field; credentials are never addressable",
+                                  "pm.test(\"Error Message Check\", function() {",
+                                  "    pm.expect(response.message).contains(\"requestOperations[0].preconditions[0].dataPath: Unsupported context path 'context.Password'\");",
+                                  "    pm.expect(response.message).contains(\"responseOperations[0].preconditions[0].dataPath: Unsupported context path 'context.DoesNotExist'\");",
+                                  "    pm.expect(response.message).contains(\"context.DestinationId\");",
+                                  "});",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "POST",
+                            "header": [],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n    \"id\": \"{{currentId}}\",\n    \"solutionName\": \"{{currentName}}\",\n    \"description\": \"{{currentDescription}}\",\n    \"version\": \"{{currentVersion}}\",\n    \"active\": {{currentActive}},\n    \"requestOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"equals\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.Password\",\n                    \"comparisonValue\": \"{{$randomCompanyName}}\"\n                }\n            ]\n        }\n    ],\n    \"responseOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"exists\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.DoesNotExist\"\n                }\n            ]\n        }\n    ]\n}",
+                              "options": {
+                                "raw": {
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{no_cert_protocol}}://{{no_cert_host}}:{{no_cert_port}}/api/v1/solutions",
+                              "protocol": "{{no_cert_protocol}}",
+                              "host": [
+                                "{{no_cert_host}}"
+                              ],
+                              "port": "{{no_cert_port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions"
+                              ]
+                            }
+                          },
+                          "response": []
+                        },
+                        {
+                          "name": "Context path - supported dataPaths accepted w/ JWT",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [
+                                  "pm.collectionVariables.set(\"currentName\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentId\", pm.variables.replaceIn(\"{{$randomUUID}}\"));",
+                                  "pm.collectionVariables.set(\"currentDescription\", pm.variables.replaceIn(\"{{$randomCatchPhrase}}\"));",
+                                  "pm.collectionVariables.set(\"currentVersion\", pm.variables.replaceIn(\"{{$randomPrice}}\"));",
+                                  "pm.collectionVariables.set(\"currentActive\", pm.variables.replaceIn(\"{{$randomBoolean}}\"));"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"returns success code\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(200);",
+                                  "});",
+                                  "",
+                                  "let response = pm.response.json();",
+                                  "pm.collectionVariables.set(\"contextPathSolutionId\", response.id);",
+                                  "",
+                                  "// IGDD-3003: supported context paths are accepted and stored unchanged",
+                                  "pm.test(\"context preconditions are saved\", function() {",
+                                  "    pm.expect(response.requestOperations[0].preconditions[0].dataPath).to.equal(\"context.DestinationId\");",
+                                  "    pm.expect(response.responseOperations[0].preconditions[0].dataPath).to.equal(\"context.FacilityID\");",
+                                  "});",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "POST",
+                            "header": [],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n    \"id\": \"{{currentId}}\",\n    \"solutionName\": \"{{currentName}}\",\n    \"description\": \"{{currentDescription}}\",\n    \"version\": \"{{currentVersion}}\",\n    \"active\": {{currentActive}},\n    \"requestOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"equals\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.DestinationId\",\n                    \"comparisonValue\": \"dev\"\n                }\n            ]\n        }\n    ],\n    \"responseOperations\": [\n        {\n            \"operationList\": [],\n            \"preconditions\": [\n                {\n                    \"method\": \"regex_match\",\n                    \"id\": \"{{$randomUUID}}\",\n                    \"dataPath\": \"context.FacilityID\",\n                    \"regex\": \".*\"\n                }\n            ]\n        }\n    ]\n}",
+                              "options": {
+                                "raw": {
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{no_cert_protocol}}://{{no_cert_host}}:{{no_cert_port}}/api/v1/solutions",
+                              "protocol": "{{no_cert_protocol}}",
+                              "host": [
+                                "{{no_cert_host}}"
+                              ],
+                              "port": "{{no_cert_port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions"
+                              ]
+                            }
+                          },
+                          "response": []
+                        },
+                        {
+                          "name": "Context path - delete test solution w/ JWT",
+                          "event": [
+                            {
+                              "listen": "prerequest",
+                              "script": {
+                                "exec": [],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            },
+                            {
+                              "listen": "test",
+                              "script": {
+                                "exec": [
+                                  "pm.test(\"returns 204 NO CONTENT code\", function() {",
+                                  "    pm.expect(pm.response.code).to.equal(204);",
+                                  "});",
+                                  "",
+                                  "pm.collectionVariables.unset(\"contextPathSolutionId\");",
+                                  ""
+                                ],
+                                "type": "text/javascript",
+                                "packages": {}
+                              }
+                            }
+                          ],
+                          "request": {
+                            "method": "DELETE",
+                            "header": [],
+                            "url": {
+                              "raw": "{{no_cert_protocol}}://{{no_cert_host}}:{{no_cert_port}}/api/v1/solutions/{{contextPathSolutionId}}",
+                              "protocol": "{{no_cert_protocol}}",
+                              "host": [
+                                "{{no_cert_host}}"
+                              ],
+                              "port": "{{no_cert_port}}",
+                              "path": [
+                                "api",
+                                "v1",
+                                "solutions",
+                                "{{contextPathSolutionId}}"
                               ]
                             }
                           },

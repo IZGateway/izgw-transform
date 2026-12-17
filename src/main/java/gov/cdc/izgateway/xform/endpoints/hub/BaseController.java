@@ -142,6 +142,9 @@ public abstract class BaseController extends SoapControllerBase {
     protected IZGXformContext createXformContext(UUID organization, SubmitSingleMessageRequest submitSingleMessage) throws Fault {
         ServiceContext serviceContext = createServiceContext(organization, submitSingleMessage);
         serviceContext.setCurrentDirection(DataFlowDirection.REQUEST);
+        if (submitSingleMessage.getHubHeader() != null) {
+            serviceContext.setDestinationId(submitSingleMessage.getHubHeader().getDestinationId());
+        }
 
         return new IZGXformContext(serviceContext, submitSingleMessage);
     }

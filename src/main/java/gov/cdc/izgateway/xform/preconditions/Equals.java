@@ -5,6 +5,7 @@ import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import gov.cdc.izgateway.xform.logging.advice.Advisable;
 import gov.cdc.izgateway.xform.logging.advice.Transformable;
+import gov.cdc.izgateway.xform.validation.ValidContextPath;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Objects;
 import java.util.UUID;
 
-import gov.cdc.izgateway.xform.constants.XformConstants;
+import gov.cdc.izgateway.xform.context.ContextField;
 
 
 /**
@@ -26,6 +27,7 @@ public class Equals implements Precondition, Advisable, Transformable {
     @NotNull(message = "required and cannot be empty")
     private UUID id;
     @NotNull(message = "required and cannot be empty")
+    @ValidContextPath
     private String dataPath;
     @NotNull(message = "required and cannot be empty")
     private String comparisonValue;
@@ -73,8 +75,8 @@ public class Equals implements Precondition, Advisable, Transformable {
         if (this.dataPath.startsWith("state.")) {
             String stateKey = this.dataPath.split("\\.")[1];
             return Objects.equals(this.comparisonValue, context.getState().get(stateKey));
-        } else if (getDataPath().equals(XformConstants.CONTEXT_FACILITY_ID_PATH)) {
-            return context.getFacilityId().equals(getComparisonValue());
+        } else if (ContextField.isContextPath(this.dataPath)) {
+            return Objects.equals(this.comparisonValue, ContextField.readValue(this.dataPath, context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2Equals(this).evaluate(context);
         }

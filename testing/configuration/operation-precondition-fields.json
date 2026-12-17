@@ -47,4 +47,11 @@
   "forPrecondition" : true,
   "forOperation" : false,
   "active" : true
+}, {
+  "id" : "3a0a9e38-c456-4f88-9b8d-18c5a5291f79",
+  "fieldName" : "Destination ID",
+  "dataPath" : "context.DestinationId",
+  "forPrecondition" : true,
+  "forOperation" : false,
+  "active" : true
 } ]

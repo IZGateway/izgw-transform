@@ -5,7 +5,7 @@ import gov.cdc.izgateway.xform.context.ServiceContext;
 import gov.cdc.izgateway.xform.enums.DataType;
 import lombok.Getter;
 import lombok.Setter;
-import gov.cdc.izgateway.xform.constants.XformConstants;
+import gov.cdc.izgateway.xform.context.ContextField;
 
 import java.util.Objects;
 
@@ -46,8 +46,8 @@ public class NotEquals extends Equals implements Precondition {
         if (this.getDataPath().startsWith("state.")) {
             String stateKey = this.getDataPath().split("\\.")[1];
             return !Objects.equals(this.getComparisonValue(), context.getState().get(stateKey));
-        } else if (getDataPath().equals(XformConstants.CONTEXT_FACILITY_ID_PATH)) {
-            return !context.getFacilityId().equals(getComparisonValue());
+        } else if (ContextField.isContextPath(this.getDataPath())) {
+            return !Objects.equals(this.getComparisonValue(), ContextField.readValue(this.getDataPath(), context));
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2NotEquals(this).evaluate(context);
         }
