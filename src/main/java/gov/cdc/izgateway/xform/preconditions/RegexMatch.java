@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -80,8 +81,14 @@ public class RegexMatch implements Precondition, Advisable, Transformable {
             Matcher matcher = getMatcher(StringUtils.defaultString(stateValue));
             return matcher.matches();
         } else if (ContextField.isContextPath(this.dataPath)) {
-            String contextValue = ContextField.readValue(this.dataPath, context);
-            return contextValue != null && getMatcher(contextValue).matches();
+            Optional<ContextField> field = ContextField.fromPath(this.dataPath);
+            if (field.isEmpty()) {
+                // A stored, unsupported path never matches, so a typo cannot enable a pipe.
+                ContextField.warnUnsupportedPath(this.dataPath);
+                return false;
+            }
+            // Like state.*, an unset value is matched as an empty string, so a regex such as ^$ matches it.
+            return getMatcher(StringUtils.defaultString(field.get().read(context))).matches();
         } else if (context.getDataType().equals(DataType.HL7V2)) {
             return new Hl7v2RegexMatch(this).evaluate(context);
         }

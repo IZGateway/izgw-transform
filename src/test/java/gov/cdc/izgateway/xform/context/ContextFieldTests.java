@@ -1,11 +1,17 @@
 package gov.cdc.izgateway.xform.context;
 
 import ca.uhn.hl7v2.HL7Exception;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import gov.cdc.izgateway.xform.enums.DataType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +78,33 @@ class ContextFieldTests {
         context.setDestinationId("nv");
 
         assertNull(ContextField.readValue(dataPath, context));
+    }
+
+    /** Preconditions run per message, so an unsupported stored path must not log a warning on every read. */
+    @Test
+    void testUnsupportedPathIsWarnedOncePerPath() throws HL7Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger(ContextField.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            ContextField.resetWarnedPaths();
+            ServiceContext context = context("FACILITY");
+
+            for (int i = 0; i < 5; i++) {
+                ContextField.readValue("context.Passsword", context);
+                ContextField.readValue("context.Usrname", context);
+                ContextField.readValue("context.DestinationId", context);
+            }
+
+            List<ILoggingEvent> warnings = appender.list.stream()
+                    .filter(e -> e.getLevel() == Level.WARN).toList();
+            assertEquals(2, warnings.size());
+            assertTrue(warnings.get(0).getFormattedMessage().contains("context.Passsword"));
+            assertTrue(warnings.get(1).getFormattedMessage().contains("context.Usrname"));
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     @Test

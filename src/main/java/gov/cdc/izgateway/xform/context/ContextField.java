@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -23,6 +25,9 @@ public enum ContextField {
     FACILITY_ID(XformConstants.CONTEXT_FACILITY_ID_PATH, ServiceContext::getFacilityId, true),
     /** The destination ID from the SOAP HubHeader. Read-only: a pipeline cannot change where a message goes. */
     DESTINATION_ID(XformConstants.CONTEXT_DESTINATION_ID_PATH, ServiceContext::getDestinationId, false);
+
+    /** Unsupported data paths that have already been logged, so each one is warned about only once. */
+    private static final Set<String> WARNED_UNSUPPORTED_PATHS = ConcurrentHashMap.newKeySet();
 
     private final String path;
     private final Function<ServiceContext, String> reader;
@@ -98,11 +103,32 @@ public enum ContextField {
     public static String readValue(String dataPath, ServiceContext context) {
         Optional<ContextField> field = fromPath(dataPath);
         if (field.isEmpty()) {
-            log.warn("{}. The precondition treats it as an absent value; fix the stored configuration.",
-                    unsupportedPathMessage(dataPath));
+            warnUnsupportedPath(dataPath);
             return null;
         }
         return field.get().read(context);
+    }
+
+    /**
+     * Logs a warning that a stored precondition uses an unsupported context path.
+     * <p>
+     * Preconditions are evaluated for every message, so the warning is logged only the first time
+     * each path is seen in this application run, to avoid flooding the log.
+     *
+     * @param dataPath the unsupported data path
+     */
+    public static void warnUnsupportedPath(String dataPath) {
+        if (WARNED_UNSUPPORTED_PATHS.add(String.valueOf(dataPath))) {
+            log.warn("{}. The precondition treats it as an absent value; fix the stored configuration. "
+                    + "This warning is logged once per path.", unsupportedPathMessage(dataPath));
+        }
+    }
+
+    /**
+     * Forgets which unsupported paths have been logged. For tests only.
+     */
+    static void resetWarnedPaths() {
+        WARNED_UNSUPPORTED_PATHS.clear();
     }
 
     /**

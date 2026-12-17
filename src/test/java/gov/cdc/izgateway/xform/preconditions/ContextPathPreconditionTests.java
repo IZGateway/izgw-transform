@@ -69,6 +69,20 @@ class ContextPathPreconditionTests {
         assertFalse(regexMatch(DESTINATION_PATH, ".+").evaluate(context(null, direction)));
     }
 
+    /** Like {@code state.*}, an unset context value is matched as an empty string. */
+    @ParameterizedTest
+    @EnumSource(DataFlowDirection.class)
+    void testRegexMatchTreatsUnsetContextValueAsEmpty(DataFlowDirection direction) throws HL7Exception {
+        assertTrue(regexMatch(DESTINATION_PATH, "^$").evaluate(context(null, direction)));
+        assertTrue(regexMatch(DESTINATION_PATH, "^$").evaluate(context("", direction)));
+        assertTrue(regexMatch(DESTINATION_PATH, ".*").evaluate(context(null, direction)));
+        assertFalse(regexMatch(DESTINATION_PATH, "^$").evaluate(context(NV, direction)));
+
+        ServiceContext context = context(NV, direction);
+        context.setFacilityId(null);
+        assertTrue(regexMatch(FACILITY_PATH, "^$").evaluate(context));
+    }
+
     @Test
     void testNullDestinationDoesNotThrow() throws HL7Exception {
         ServiceContext context = context(null, DataFlowDirection.REQUEST);
