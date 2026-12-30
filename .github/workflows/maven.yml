@@ -217,6 +217,69 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
+      # The load balancers of the dev Xform Service accept only an allow list of
+      # addresses. This step adds the address of this runner to the CI runner security
+      # group in each region (IGDD-4076). Both regions are necessary, because the
+      # service DNS name (Global Accelerator) can route to either one.
+      # The group IDs come from repository secrets, so that the log never shows them
+      # (this repository is public). When a secret is empty, the step adds no rule
+      # for that region.
+      # The log shows only the error code of an AWS failure, because the full AWS
+      # message can contain account and resource identifiers.
+      # Only a rule that this run added is removed by the cleanup step below.
+      - name: Allow this runner to reach the Xform Service
+        env:
+          CI_SG_US_EAST_1: ${{ secrets.AWS_SECURITY_GROUP_ID_US_EAST_1 }}
+          CI_SG_US_WEST_2: ${{ secrets.AWS_SECURITY_GROUP_ID_US_WEST_2 }}
+        run: |
+          set -euo pipefail
+
+          fail() { echo "::error::$1" >&2; exit 1; }
+          aws_error_code() { printf '%s' "$1" | sed -n 's/.*An error occurred (\([A-Za-z0-9.]*\)).*/\1/p' | head -n 1; }
+
+          TARGETS=""
+          for pair in "us-east-1=${CI_SG_US_EAST_1}" "us-west-2=${CI_SG_US_WEST_2}"; do
+            region="${pair%%=*}"
+            group="${pair#*=}"
+            if [ -z "$group" ]; then
+              echo "::notice::No CI runner security group is configured for ${region}. No rule is added there."
+              continue
+            fi
+            TARGETS="${TARGETS} ${pair}"
+          done
+          if [ -z "$TARGETS" ]; then
+            echo "No CI runner security group is configured. Nothing to do."
+            exit 0
+          fi
+
+          RUNNER_IP="$(curl -sf https://checkip.amazonaws.com || true)"
+          RUNNER_IP="$(printf '%s' "$RUNNER_IP" | tr -d '[:space:]')"
+          printf '%s' "$RUNNER_IP" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' ||
+            fail "Could not determine the public IPv4 address of the runner."
+          echo "CI_RUNNER_IP=${RUNNER_IP}" >> "$GITHUB_ENV"
+
+          for pair in $TARGETS; do
+            region="${pair%%=*}"
+            group="${pair#*=}"
+
+            set +e
+            AUTH_OUT="$(aws ec2 authorize-security-group-ingress --region "$region" \
+              --group-id "$group" \
+              --ip-permissions "IpProtocol=tcp,FromPort=443,ToPort=443,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=github-run-${GITHUB_RUN_ID}}]" 2>&1)"
+            AUTH_STATUS=$?
+            set -e
+
+            if [ "$AUTH_STATUS" -eq 0 ]; then
+              echo "CI_INGRESS_ADDED_${region//-/_}=1" >> "$GITHUB_ENV"
+              echo "[$region] Added ingress for ${RUNNER_IP}/32. This run owns that rule and will remove it."
+            elif printf '%s' "$AUTH_OUT" | grep -q 'InvalidPermission.Duplicate'; then
+              echo "::notice::[$region] Ingress for ${RUNNER_IP}/32 already existed. This run does not own it and will not remove it."
+            else
+              AUTH_CODE="$(aws_error_code "$AUTH_OUT")"
+              fail "[$region] Could not add ingress for ${RUNNER_IP}/32 (aws exit ${AUTH_STATUS}, error code ${AUTH_CODE:-unknown})."
+            fi
+          done
+
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
@@ -315,6 +378,46 @@ jobs:
             "--ssl-client-key" ../newman.key \
             "--ssl-client-passphrase" $TESTING_PASS \
             "--insecure" --reporters cli,junitfull --reporter-junitfull-export ../logs/integration-test.xml
+
+
+      # Removes only the rules that this run added (IGDD-4076). A failure here fails
+      # the job, so that a rule that stays in a CI runner security group is reported.
+      - name: Remove the ingress rules this run added
+        if: always()
+        env:
+          CI_SG_US_EAST_1: ${{ secrets.AWS_SECURITY_GROUP_ID_US_EAST_1 }}
+          CI_SG_US_WEST_2: ${{ secrets.AWS_SECURITY_GROUP_ID_US_WEST_2 }}
+        run: |
+          set -uo pipefail
+
+          aws_error_code() { printf '%s' "$1" | sed -n 's/.*An error occurred (\([A-Za-z0-9.]*\)).*/\1/p' | head -n 1; }
+
+          STATUS=0
+          for pair in "us-east-1=${CI_SG_US_EAST_1}" "us-west-2=${CI_SG_US_WEST_2}"; do
+            region="${pair%%=*}"
+            group="${pair#*=}"
+            flag="CI_INGRESS_ADDED_${region//-/_}"
+            if [ "${!flag:-}" != "1" ]; then
+              echo "[$region] This run did not add an ingress rule. Nothing to remove."
+              continue
+            fi
+            if [ -z "${CI_RUNNER_IP:-}" ]; then
+              echo "::error::[$region] An ingress rule was added but its address was not recorded. Remove it by hand from the CI runner security group."
+              STATUS=1
+              continue
+            fi
+            if REVOKE_OUT="$(aws ec2 revoke-security-group-ingress --region "$region" \
+                --group-id "$group" \
+                --protocol tcp --port 443 \
+                --cidr "${CI_RUNNER_IP}/32" 2>&1)"; then
+              echo "[$region] Removed ingress for ${CI_RUNNER_IP}/32."
+            else
+              REVOKE_CODE="$(aws_error_code "$REVOKE_OUT")"
+              echo "::error::[$region] Could not remove ingress for ${CI_RUNNER_IP}/32 from the CI runner security group (error code ${REVOKE_CODE:-unknown}). Remove it by hand."
+              STATUS=1
+            fi
+          done
+          exit "$STATUS"
 
       - name: Upload test logs
         uses: actions/upload-artifact@v7
