@@ -316,6 +316,13 @@ jobs:
             "--ssl-client-passphrase" $TESTING_PASS \
             "--insecure" --reporters cli,junitfull --reporter-junitfull-export ../logs/integration-test.xml
 
+      # Remove the files that Setup certs made, also when an earlier step fails.
+      - name: Remove generated test files
+        if: ${{ always() }}
+        run: |
+          rm -f testing/newman.key testing/newman.pem
+          echo "Removed the generated test files."
+
       - name: Upload test logs
         uses: actions/upload-artifact@v7
         if: ${{ always() }}
@@ -332,7 +339,10 @@ jobs:
         if: ${{ failure() }}
         with:
           name: build-failure
-          path: .                   
+          path: |
+            .
+            !testing/newman.key
+            !testing/newman.pem
 
   # Auto-approve and merge PRs opened by the NIGHTLY Security Updates workflow
   # (security-updates.yml) once the build job above has built the PR, passed OWASP
